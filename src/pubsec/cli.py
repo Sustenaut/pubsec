@@ -2,6 +2,7 @@
 
     pubsec run [--cwd DIR] -- COMMAND [ARGS...]
     pubsec app-secrets [--check]
+    pubsec ci-values [--check]
     pubsec org-secrets [--check]
     pubsec github-app create [--replace] [--dry-run] MANIFEST
     pubsec service-account-key create --account EMAIL --secret NAME [--bitwarden-project NAME] [--replace] [--dry-run]
@@ -93,6 +94,9 @@ def main(argv: list[str] | None = None) -> int:
     p = commands.add_parser("app-secrets", help="send the secrets this repository's pubrules.json "
                                                 "names to it, through ./with-secrets")
     p.add_argument("--check", action="store_true", help="check the values, and send nothing")
+    p = commands.add_parser("ci-values", help="send the Bitwarden values with-secrets.json's ci_values names to "
+                                              "their GitHub environment, as one secret pubsec run reads there")
+    p.add_argument("--check", action="store_true", help="say what the environment has, and send nothing")
     p = commands.add_parser("org-secrets", help="set the organization secrets and variables pubrules.json's "
                                                 "org_secrets names, visible to the repositories it lists, "
                                                 "through ./with-secrets")
@@ -139,6 +143,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "app-secrets":
         from .app_secrets import run as app_secrets  # noqa: PLC0415
         return app_secrets(read_config(root), args.check)
+    if args.command == "ci-values":
+        from .ci_values import run as ci_values  # noqa: PLC0415
+        return ci_values(root, args.check)
     if args.command == "org-secrets":
         from .org_secrets import run as org_secrets  # noqa: PLC0415
         return org_secrets(read_config(root), args.check)

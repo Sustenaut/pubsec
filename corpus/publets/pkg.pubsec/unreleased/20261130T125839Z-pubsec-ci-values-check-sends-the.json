@@ -1,0 +1,4 @@
+{
+  "category": "added",
+  "change": "pubsec ci-values [--check]: sends the Bitwarden values with-secrets.json's ci_values names ({environment, names}) to that GitHub environment as one secret, PUBSEC_VALUES (JSON, each name with its value and last change), refusing an environment whose deployment branches are not limited to names or protected branches, a value Bitwarden lacks and more than 48 KB, before anything is sent; pubsec run with PUBSEC_VALUES set reads the named values from it, asking Bitwarden nothing, with no bws, token or PUBRULES_SECRETS_PROJECT; --check exits 1 when it is missing or a named value changed since"
+}
