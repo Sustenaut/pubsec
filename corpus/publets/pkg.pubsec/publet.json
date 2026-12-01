@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.5.0 is released as v0.5.0 from commit ec77ec3e014d669db6506e0c34919ec312599444.",
+      "content": "pubsec 0.5.1 is released as v0.5.1 from commit 041869c4c5ba15c30a45bea169b5e701e867c88b.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.5.0",
+            "0.5.1",
             "pubsec --version",
-            "pubsec 0.5.0",
-            "v0.5.0",
-            "ec77ec3e014d669db6506e0c34919ec312599444"
+            "pubsec 0.5.1",
+            "v0.5.1",
+            "041869c4c5ba15c30a45bea169b5e701e867c88b"
           ]
         ]
       },
-      "scope": "the published release v0.5.0 of pubsec",
+      "scope": "the published release v0.5.1 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "ec77ec3e014d669db6506e0c34919ec312599444"
+          "revision": "041869c4c5ba15c30a45bea169b5e701e867c88b"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.5.0 was released on 2026-11-30 from commit ec77ec3e014d669db6506e0c34919ec312599444 with these changes.",
+      "content": "pubsec 0.5.1 was released on 2026-12-01 from commit 041869c4c5ba15c30a45bea169b5e701e867c88b with these changes.",
       "data": {
         "columns": [
           {
@@ -57,28 +57,24 @@
         ],
         "rows": [
           [
-            "changed",
-            "github-app create writes its values to Bitwarden with no typed yes: names already in the project are still refused before an app exists unless --replace, --dry-run still does nothing, and the run says which it created and which it replaced"
-          ],
-          [
             "added",
-            "pubsec org-secrets [--check]: sets the organization Actions secrets and variables pubrules.json's org_secrets block names (github_app's slots, checked the same way: an app's ids and client id as variables, its key as a secret, sealed by gh secret set --no-store), visible to selected repositories, adding each listed repository on its own so none already selected is taken off; one visible to all or private repositories is refused, not narrowed; --check reports per name whether it exists, is selected, which listed repositories it misses and, for a variable, whether its value matches, and exits 1 on drift; a 403 says the gh login needs an organization owner's admin:org"
+            "pubsec ci-values [--check]: sends the Bitwarden values with-secrets.json's ci_values names ({environment, names}) to that GitHub environment as one secret, PUBSEC_VALUES (JSON, each name with its value and last change), refusing an environment whose deployment branches are not limited to names or protected branches, a value Bitwarden lacks and more than 48 KB, before anything is sent; pubsec run with PUBSEC_VALUES set reads the named values from it, asking Bitwarden nothing, with no bws, token or PUBRULES_SECRETS_PROJECT; --check exits 1 when it is missing or a named value changed since"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.5.0 of pubsec",
+      "scope": "the published release v0.5.1 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "ec77ec3e014d669db6506e0c34919ec312599444"
+          "revision": "041869c4c5ba15c30a45bea169b5e701e867c88b"
         }
       ]
     }
   },
-  "created": "2026-11-30T00:00:00Z",
+  "created": "2026-12-01T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
