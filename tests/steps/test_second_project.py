@@ -217,9 +217,19 @@ def sends(pubtest_ctx, repo, env, fake):
 
 @when(parsers.re(r'the command runs with a token that sees only "team", and the token "(?P<typed>[^"]*)" is typed'),
       target_fixture="result")
-def types(pubtest_ctx, repo, env, fake, typed):
-    """In a terminal of its own, the answer typed once the prompt is there."""
+def types_second(pubtest_ctx, repo, env, fake, typed):
     env["BWS_ACCESS_TOKEN"] = "team-tok"
+    return at_a_terminal(pubtest_ctx, repo, [typed])
+
+
+@when(parsers.re(r'the command runs with no token kept, and the tokens? (?P<typed>".*") (?:is|are) typed'), target_fixture="result")
+def types_first(pubtest_ctx, repo, env, fake, typed):
+    env["BWS_ACCESS_TOKEN"] = None
+    return at_a_terminal(pubtest_ctx, repo, [t.strip('" ') for t in typed.split(" and ")])
+
+
+def at_a_terminal(pubtest_ctx, repo, answers):
+    """In a terminal of its own, each answer typed once its prompt is there."""
     pubtest_ctx.acting()
     pid, terminal = pty.fork()
     if pid == 0:  # pragma: no cover - the child becomes pubsec
@@ -228,7 +238,7 @@ def types(pubtest_ctx, repo, env, fake, typed):
             os.execvp(RUN[0], RUN)
         finally:
             os._exit(70)  # never back into the suite
-    said, answered, until = b"", False, time.monotonic() + 60
+    said, answered, until = b"", 0, time.monotonic() + 60
     while time.monotonic() < until:
         if select.select([terminal], [], [], 0.2)[0]:
             try:
@@ -238,10 +248,10 @@ def types(pubtest_ctx, repo, env, fake, typed):
             if not chunk:
                 break
             said += chunk
-        if not answered and b"(hidden, and not kept): " in said:
+        if answered < len(answers) and said.count(b"(hidden, and not kept): ") > answered:
             time.sleep(0.2)  # getpass turns the echo off just after its prompt
-            os.write(terminal, f"{typed}\n".encode())
-            answered = True
+            os.write(terminal, f"{answers[answered]}\n".encode())
+            answered += 1
     os.close(terminal)  # which ends it, when it is still there
     code = os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1])
     text = said.decode("utf-8", "replace")
@@ -322,3 +332,36 @@ def asked_nothing(fake):
 @then("the command did not run")
 def did_not_run(fake):
     assert not (fake / "seen.json").exists()
+
+
+@given("with-secrets.json has no also")
+def no_also(repo):
+    change(repo / "with-secrets.json", lambda c: {k: v for k, v in c.items() if k != "also"})
+
+
+@given(parsers.parse('the repository\'s .env holds "{line}"'))
+def dotenv(repo, line):
+    (repo / ".env").write_text(f"{line}\n")
+
+
+@then(parsers.parse('the command sees "{name}" alone of the secrets, and no BWS_ACCESS_TOKEN'))
+def one_and_no_token(fake, name):
+    assert sorted(n for n, v in seen(fake).items() if v.startswith("hush-")) == [name]
+    assert "BWS_ACCESS_TOKEN" not in seen(fake)
+
+
+@then("the command sees no BWS_ACCESS_TOKEN")
+def no_token_shown(fake):
+    assert "BWS_ACCESS_TOKEN" not in seen(fake)
+    assert not {"both-tok", "team-tok", "key-tok"} & set(seen(fake).values())
+
+
+@then(parsers.parse("the terminal was asked {n:d} time"))
+@then(parsers.parse("the terminal was asked {n:d} times"))
+def asked_times(result, n):
+    assert result.stdout.count("(hidden, and not kept): ") == n, result.stdout
+
+
+@then(parsers.parse('the terminal did not show "{token}"'))
+def not_shown(result, token):
+    assert token not in result.stdout

@@ -97,3 +97,38 @@ Feature: pubsec run takes named values from a second Bitwarden project
     When the command runs with no token
     Then it succeeds
     And Bitwarden was asked for nothing
+
+  Scenario: With no token kept, one is asked for at the terminal, and the command does not get it
+    Given with-secrets.json has no also
+    When the command runs with no token kept, and the token "team-tok" is typed
+    Then it succeeds
+    And the terminal was asked 1 time
+    And the terminal did not show "team-tok"
+    And the command sees "APP_KEY" alone of the secrets, and no BWS_ACCESS_TOKEN
+
+  Scenario: One typed token that sees both projects is asked for once
+    When the command runs with no token kept, and the token "both-tok" is typed
+    Then it succeeds
+    And the terminal was asked 1 time
+    And the command sees "APP_KEY", "HETZNER_TOKEN" and "DNS_TOKEN"
+    And the command sees no BWS_ACCESS_TOKEN
+
+  Scenario: A typed token that sees only the first project is followed by one that sees the second
+    When the command runs with no token kept, and the tokens "team-tok" and "key-tok" are typed
+    Then it succeeds
+    And the terminal was asked 2 times
+    And the command sees "APP_KEY", "HETZNER_TOKEN" and "DNS_TOKEN"
+    And the command sees no BWS_ACCESS_TOKEN
+
+  Scenario: With no token kept and none typed, the run stops
+    When the command runs with no token kept, and the token "" is typed
+    Then it fails
+    And the terminal says "no token was given for the project team"
+    And the command did not run
+
+  Scenario: A token kept in .env is used, not asked for
+    Given the repository's .env holds "BWS_ACCESS_TOKEN=both-tok"
+    When the command runs with no token kept, and the token "unused" is typed
+    Then it succeeds
+    And the terminal was asked 0 times
+    And the command sees "APP_KEY", "HETZNER_TOKEN" and "DNS_TOKEN"

@@ -31,7 +31,8 @@ A service runs every command that needs a secret through `./with-secrets`:
 
 It reads a Bitwarden Secrets Manager project with the `bws` CLI, using a
 read-only machine account's token (`BWS_ACCESS_TOKEN`, or that line in the
-repository's git-ignored `.env`), and runs the command with the secrets in
+repository's git-ignored `.env`, or else one it asks for at the terminal, hidden,
+for that run), and runs the command with the secrets in
 its environment only: the calling shell never holds them, and no master
 password is asked for. It stops, naming the projects the token can see, when
 it cannot see the one configured. `with-secrets.json` is the repository's:
@@ -57,6 +58,11 @@ and the command never gets it. Without a terminal the run stops. A name in both 
 is taken from the second, and said. Every run that reads Bitwarden reads them, so each run
 asks; `pubsec ci-values` can send them too, and a run with `PUBSEC_VALUES` reads neither
 project.
+
+A typed token is kept nowhere, and the command does not get it: a kept one is in its
+`BWS_ACCESS_TOKEN`. So a laptop needs no `.env`, and a token that also reads the second
+project of `also` is asked for once. Without a terminal, as in CI, a run with no token
+stops.
 
 `./with-secrets` is one line, which pubrules manages: it runs `./pubsec run --cwd
 "$PWD" -- COMMAND`, so the repository's pinned pubsec does the work, in the
