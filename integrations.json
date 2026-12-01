@@ -4,6 +4,7 @@
       "plugin": "bitwarden.secrets",
       "paths": [
         "src/pubsec/bitwarden.py",
+        "src/pubsec/ci_values.py",
         "src/pubsec/github_app.py",
         "src/pubsec/run.py",
         "src/pubsec/service_account_key.py"
@@ -33,6 +34,7 @@
       "paths": [
         ".github/workflows/wheel.yml",
         "src/pubsec/app_secrets.py",
+        "src/pubsec/ci_values.py",
         "src/pubsec/github_app.py",
         "src/pubsec/needs/",
         "src/pubsec/org_secrets.py"

@@ -102,6 +102,43 @@ owner's. A workflow mints the app's token with
 (its `app-id` is deprecated), and the key. `pubrules sync --check` checks both
 blocks.
 
+## A workflow's values, without a Bitwarden token
+
+A workflow that runs through `./pubsec run`, such as Terraform's, reads the
+whole Bitwarden project with a `BWS_ACCESS_TOKEN`. Instead, a laptop can send
+the values that workflow needs to its GitHub environment, as one secret,
+`PUBSEC_VALUES`. `with-secrets.json` names them by their Bitwarden names:
+
+```json
+"ci_values": { "environment": "terraform", "names": ["some-token", "other-token"] }
+```
+
+```sh
+./pubsec ci-values --check   # what the environment has, sends nothing
+./pubsec ci-values
+```
+
+It reads Bitwarden as `./with-secrets` does, so it needs no `./with-secrets` in
+front. The secret is JSON: each name with its value and its last change, which
+Terraform's `map` mode takes as the value's revision, the same from a laptop and
+from CI. With `PUBSEC_VALUES` in its environment, `pubsec run` reads the named
+values from it, asks Bitwarden nothing and needs no `bws`; the command sees
+neither it nor `PUBRULES_SECRETS_PROJECT`, as these are not the whole project.
+Values it lacks, or that `with-secrets.json` does not name, stop the run or stay
+out of it.
+
+Any workflow on any branch can read a repository's or an organization's secret,
+so it sends to an environment only, and refuses one that does not limit its
+deployment branches to names (or to protected branches). A value missing in
+Bitwarden, or more than GitHub's 48 KB, stops it before anything is sent. Values
+go to `gh` on its standard input, and only names and lengths are printed.
+
+GitHub masks `PUBSEC_VALUES` in a log as a whole, not each value in it, so a
+workflow masks them itself before anything runs (pubhost's `terraform.yml`).
+Nothing there notices a value that changes in Bitwarden: send them again.
+`--check` exits 1 when the secret is missing, or a named value changed after it
+was sent; which names it holds cannot be read back.
+
 ## Organization secrets for selected repositories
 
 An app that several repositories share, such as one that reads data across

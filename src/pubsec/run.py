@@ -19,6 +19,10 @@ with-secrets.json's settings (project, terraform.dir, terraform.secrets
 README, "Services: ./with-secrets". Every secret not sent some other way is
 exported under its name in upper case, with "-" as "_", and
 PUBRULES_SECRETS_PROJECT names the project they came from.
+
+Where PUBSEC_VALUES is set, as in a workflow whose environment `pubsec
+ci-values` sent it to, the values with-secrets.json's ci_values names come from
+it instead: no token, no bws, and no PUBRULES_SECRETS_PROJECT.
 """
 
 from __future__ import annotations
@@ -38,6 +42,7 @@ NAME = re.compile(r"[A-Z][A-Z0-9_]*")
 UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz-", "ABCDEFGHIJKLMNOPQRSTUVWXYZ_")
 TOKEN_LINE = re.compile(r"(export\s+)?BWS_ACCESS_TOKEN\s*=\s*(?P<value>.*)")
 VARIABLE = re.compile(r'variable "([a-z0-9_]+)".*')
+VALUES = "PUBSEC_VALUES"  # ci_values.py: the environment's secret a workflow's run reads instead of Bitwarden
 LISTED = re.compile(r'\s*"([a-z0-9-]*)"\s*=\s*"[^"]*",*\s*')
 BWS_MISSING = ("bws is not installed: bws from https://github.com/bitwarden/sdk-sm/releases "
                "(or cargo install bws --locked).")
@@ -140,11 +145,11 @@ def revision(secret: dict) -> int:
         raise Stop(f"secret '{secret.get('key')}': bws gave a revision date pubsec can't read: {when}") from None
 
 
-def environment(root: Path) -> dict[str, str]:
-    """The command's environment: this one, the token, and the project's secrets."""
+def from_bitwarden(root: Path) -> tuple[dict[str, str], list[dict]]:
+    """The environment bws ran with, and the configured project's secrets, as bws lists them."""
     if shutil.which("bws") is None:
         raise Stop(BWS_MISSING)
-    project, tf_dir, tf_mode, names_from, aliases = settings(root)
+    project = settings(root)[0]
     # PUBRULES_SECRETS_PROJECT says the command runs with the project's secrets,
     # so a check such as pubdeploy's can tell an absent one from none read.
     env = {**os.environ, "BWS_ACCESS_TOKEN": token(root), "PUBRULES_SECRETS_PROJECT": project}
@@ -158,7 +163,51 @@ def environment(root: Path) -> dict[str, str]:
         raise Stop(f"This access token's machine account can't see the project {project}.\n"
                    f"It sees: {sees}.\n"
                    "Give the machine account read access to that project in Bitwarden Secrets Manager.")
-    secrets = bws(env, f"bws could not list the secrets of project {project}.", "secret", "list", str(project_id))
+    return env, bws(env, f"bws could not list the secrets of project {project}.", "secret", "list", str(project_id))
+
+
+def ci_settings(root: Path) -> tuple[str, list[str]] | None:
+    """with-secrets.json's ci_values: the environment and the names; None when it has none."""
+    settings(root)  # the file's own problems first
+    given = json.loads((root / CONFIG).read_text(encoding="utf-8")).get("ci_values")
+    if given is None:
+        return None
+    shape = f'{CONFIG}: ci_values is {{"environment": "...", "names": ["..."]}}'
+    if not isinstance(given, dict) or set(given) != {"environment", "names"}:
+        raise Stop(shape)
+    environment, names = given["environment"], given["names"]
+    if not isinstance(environment, str) or not environment or not isinstance(names, list) or not names \
+            or not all(isinstance(n, str) and n for n in names):
+        raise Stop(shape)
+    if len(set(names)) != len(names):
+        raise Stop(f"{CONFIG}: ci_values names one value twice.")
+    return environment, names
+
+
+def from_values(root: Path, given: str) -> tuple[dict[str, str], list[dict]]:
+    """The environment without PUBSEC_VALUES or a Bitwarden token, and the values ci_values names,
+    as PUBSEC_VALUES holds them. No PUBRULES_SECRETS_PROJECT: they are not the whole project."""
+    wanted = ci_settings(root)
+    if wanted is None:
+        raise Stop(f"{VALUES} is set, and {CONFIG} has no ci_values to say which values it holds.")
+    try:
+        held = {s["key"]: s for s in json.loads(given) if s["value"]}
+    except (ValueError, TypeError, KeyError):
+        raise Stop(f"{VALUES} is not what pubsec ci-values sends: send it again.") from None
+    missing = [n for n in wanted[1] if n not in held]
+    if missing:
+        raise Stop(f"{VALUES} lacks {', '.join(missing)}, which {CONFIG} names: run ./pubsec ci-values on a laptop.")
+    env = {k: v for k, v in os.environ.items() if k not in (VALUES, "BWS_ACCESS_TOKEN", "PUBRULES_SECRETS_PROJECT")}
+    return env, [held[n] for n in wanted[1]]
+
+
+def environment(root: Path) -> dict[str, str]:
+    """The command's environment: this one and the secrets, from Bitwarden with the token, or,
+    where PUBSEC_VALUES is set (pubsec ci-values), from it alone."""
+    _, tf_dir, tf_mode, names_from, aliases = settings(root)
+    given = os.environ.get(VALUES, "")
+    source = VALUES if given else "Bitwarden"
+    env, secrets = from_values(root, given) if given else from_bitwarden(root)
 
     declared: set[str] = set()
     if tf_mode == "declared":
@@ -183,7 +232,7 @@ def environment(root: Path) -> dict[str, str]:
         value = next((_raw(s.get("value")) for s in secrets if s.get("key") == aliases[alias]
                       and s.get("value") not in (None, False)), "")
         if not value:
-            print(f"alias {alias}: no secret '{aliases[alias]}' in Bitwarden", file=sys.stderr)
+            print(f"alias {alias}: no secret '{aliases[alias]}' in {source}", file=sys.stderr)
             continue
         env[alias] = value
         names.append(alias)
@@ -199,18 +248,18 @@ def environment(root: Path) -> dict[str, str]:
         found = ", ".join(sorted(revisions))
         missing = ", ".join(name for name in wanted if name not in revisions)
         print(f"To Terraform as TF_VAR_secret_values: {found or 'none'}"
-              + (f"; not in Bitwarden: {missing}" if missing else ""), file=sys.stderr)
+              + (f"; not in {source}: {missing}" if missing else ""), file=sys.stderr)
 
     # A CI log can be public, and the project holds other repositories'
     # secrets too, so their names are printed only to a person at a terminal.
     if sys.stderr.isatty():
         for key in skipped:
             print(f"skipping secret '{key}': empty, or not usable as an environment variable name", file=sys.stderr)
-        print(f"From Bitwarden: {' '.join(names) or 'none'}", file=sys.stderr)
+        print(f"From {source}: {' '.join(names) or 'none'}", file=sys.stderr)
     else:
         if skipped:
             print(f"skipping {_count(len(skipped))}: empty, or not usable as an environment variable name", file=sys.stderr)
-        print(f"From Bitwarden: {_count(len(names))} (names shown only at a terminal)", file=sys.stderr)
+        print(f"From {source}: {_count(len(names))} (names shown only at a terminal)", file=sys.stderr)
     return env
 
 
