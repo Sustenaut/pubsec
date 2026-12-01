@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.5.2 is released as v0.5.2 from commit 501dd2818ce03105571e3b07e2b24d85ca82cbd8.",
+      "content": "pubsec 0.6.0 is released as v0.6.0 from commit a2ed11d8370578ac9d29d1caabcc780c8ce489a7.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.5.2",
+            "0.6.0",
             "pubsec --version",
-            "pubsec 0.5.2",
-            "v0.5.2",
-            "501dd2818ce03105571e3b07e2b24d85ca82cbd8"
+            "pubsec 0.6.0",
+            "v0.6.0",
+            "a2ed11d8370578ac9d29d1caabcc780c8ce489a7"
           ]
         ]
       },
-      "scope": "the published release v0.5.2 of pubsec",
+      "scope": "the published release v0.6.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "501dd2818ce03105571e3b07e2b24d85ca82cbd8"
+          "revision": "a2ed11d8370578ac9d29d1caabcc780c8ce489a7"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.5.2 was released on 2026-12-01 from commit 501dd2818ce03105571e3b07e2b24d85ca82cbd8 with these changes.",
+      "content": "pubsec 0.6.0 was released on 2026-12-01 from commit a2ed11d8370578ac9d29d1caabcc780c8ce489a7 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,19 +57,19 @@
         ],
         "rows": [
           [
-            "added",
-            "with-secrets.json's also, {project, names}: pubsec run and ci-values take the named secrets from a second Bitwarden project, reading no other value of it (ids from its identifiers, each secret by its id); where the token in use does not see that project, one that does is asked for at the terminal, for that run, and the command never gets it; a name in both projects is the second's, and is said"
+            "changed",
+            "pubsec run and ci-values with no BWS_ACCESS_TOKEN, in the environment or .env, ask for one at the terminal, hidden, for that run, in place of stopping; nothing keeps it and the command does not get it; without a terminal they stop as before"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.5.2 of pubsec",
+      "scope": "the published release v0.6.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "501dd2818ce03105571e3b07e2b24d85ca82cbd8"
+          "revision": "a2ed11d8370578ac9d29d1caabcc780c8ce489a7"
         }
       ]
     }
