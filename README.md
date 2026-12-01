@@ -41,11 +41,22 @@ it cannot see the one configured. `with-secrets.json` is the repository's:
 | `project` | The project's name or id |
 | `terraform.dir` | Where the Terraform files are |
 | `terraform.secrets` | `declared`: a secret named like a declared variable in upper case (`HCLOUD_TOKEN` for `hcloud_token`) goes as `TF_VAR_hcloud_token` and under no other name. `map`: the names `terraform.names_from` lists go as `TF_VAR_secret_values` (declare it ephemeral) and `TF_VAR_secret_revisions` |
+| `also` | Optional: `{"project": "...", "names": [...]}`, secrets taken by name from a second project (below) |
 | `aliases` | Optional: files (paths from the repository root), each `{"aliases": {"NAME": "secret"}}`, that also export the secret named `secret` as `NAME`, for a tool that reads a fixed name (the Tailscale Terraform provider reads `TAILSCALE_OAUTH_CLIENT_ID`). Keep each file next to the code that needs it. An alias of a secret Bitwarden does not have is reported and skipped |
 
 Every other secret goes under its name in upper case, `-` as `_`, and
 `PUBRULES_SECRETS_PROJECT` names the project they came from, so pubrules's deploy
 walk can tell a secret that is absent from one that was never read.
+
+`also` takes secrets a command needs from a project the token in `.env` is better off
+not seeing, such as an administrator's keys. Only those named are read: their ids come
+from the project's identifiers (Bitwarden's SDK, fetched with `uv` by hash), which hold no
+value, and each is read by its id. When the token in use does not see that project,
+`pubsec` asks for one that does at the terminal, for that run: it is not echoed or kept,
+and the command never gets it. Without a terminal the run stops. A name in both projects
+is taken from the second, and said. Every run that reads Bitwarden reads them, so each run
+asks; `pubsec ci-values` can send them too, and a run with `PUBSEC_VALUES` reads neither
+project.
 
 `./with-secrets` is one line, which pubrules manages: it runs `./pubsec run --cwd
 "$PWD" -- COMMAND`, so the repository's pinned pubsec does the work, in the

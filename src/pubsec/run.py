@@ -15,10 +15,12 @@ ignore. They exist only in the command's process and what it starts: nothing is
 written to disk, and the calling shell never holds them.
 
 with-secrets.json's settings (project, terraform.dir, terraform.secrets
-"declared" or "map" with terraform.names_from, and aliases) are in pubsec's
+"declared" or "map" with terraform.names_from, also and aliases) are in pubsec's
 README, "Services: ./with-secrets". Every secret not sent some other way is
 exported under its name in upper case, with "-" as "_", and
 PUBRULES_SECRETS_PROJECT names the project they came from.
+
+`also` takes named values from a second project: see `named`.
 
 Where PUBSEC_VALUES is set, as in a workflow whose environment `pubsec
 ci-values` sent it to, the values with-secrets.json's ci_values names come from
@@ -145,25 +147,115 @@ def revision(secret: dict) -> int:
         raise Stop(f"secret '{secret.get('key')}': bws gave a revision date pubsec can't read: {when}") from None
 
 
+def bitwarden_projects(env: dict[str, str]) -> list[dict]:
+    return bws(env, "bws could not list projects with this access token.", "project", "list")
+
+
+def visible(projects: list[dict], project: str) -> dict | None:
+    """The project, by name or id, among those a token sees. A token without access to a project
+    lists no secrets rather than failing, so this comes first."""
+    return next((p for p in projects if project in (p.get("id"), p.get("name")) and p.get("id")), None)
+
+
 def from_bitwarden(root: Path) -> tuple[dict[str, str], list[dict]]:
-    """The environment bws ran with, and the configured project's secrets, as bws lists them."""
+    """The environment bws ran with, and the configured project's secrets, as bws lists them,
+    with those `also` names from its project."""
     if shutil.which("bws") is None:
         raise Stop(BWS_MISSING)
-    project = settings(root)[0]
+    project, also = settings(root)[0], also_settings(root)
     # PUBRULES_SECRETS_PROJECT says the command runs with the project's secrets,
     # so a check such as pubdeploy's can tell an absent one from none read.
     env = {**os.environ, "BWS_ACCESS_TOKEN": token(root), "PUBRULES_SECRETS_PROJECT": project}
-
-    # A token without access to a project lists no secrets rather than failing,
-    # so check it can see the project first.
-    projects = bws(env, "bws could not list projects with this access token.", "project", "list")
-    project_id = next((p.get("id") for p in projects if project in (p.get("id"), p.get("name"))), None)
-    if not project_id:
+    projects = bitwarden_projects(env)
+    found = visible(projects, project)
+    if not found:
         sees = ", ".join(str(p.get("name")) for p in projects)
         raise Stop(f"This access token's machine account can't see the project {project}.\n"
                    f"It sees: {sees}.\n"
                    "Give the machine account read access to that project in Bitwarden Secrets Manager.")
-    return env, bws(env, f"bws could not list the secrets of project {project}.", "secret", "list", str(project_id))
+    secrets = bws(env, f"bws could not list the secrets of project {project}.", "secret", "list", str(found["id"]))
+    if also is None:
+        return env, secrets
+    other, wanted = also
+    if (there := visible(projects, other)) is not None and there["id"] == found["id"]:
+        raise Stop(f"{CONFIG}: also names {other}, the project ./with-secrets already reads.")
+    more = named(env, projects, other, wanted)
+    both = sorted({s["key"] for s in more} & {str(s.get("key")) for s in secrets})
+    if both:
+        which = ", ".join(both) if sys.stderr.isatty() else _count(len(both))
+        print(f"In both {project} and {other}: {which}. {other}'s are used.", file=sys.stderr)
+    taken = {s["key"] for s in more}
+    return env, [*(s for s in secrets if s.get("key") not in taken), *more]
+
+
+def also_settings(root: Path) -> tuple[str, list[str]] | None:
+    """with-secrets.json's `also`: another project, and the names taken from it; None when it has none."""
+    given = json.loads((root / CONFIG).read_text(encoding="utf-8")).get("also")  # settings read it as JSON already
+    if given is None:
+        return None
+    shape = f'{CONFIG}: also is {{"project": "...", "names": ["..."]}}'
+    if not isinstance(given, dict) or set(given) != {"project", "names"}:
+        raise Stop(shape)
+    project, names = given["project"], given["names"]
+    if not isinstance(project, str) or not project or not isinstance(names, list) or not names \
+            or not all(isinstance(n, str) and n for n in names):
+        raise Stop(shape)
+    if len(set(names)) != len(names):
+        raise Stop(f"{CONFIG}: also names one value twice.")
+    return project, names
+
+
+def named(env: dict[str, str], projects: list[dict], project: str, names: list[str]) -> list[dict]:
+    """The named secrets of another project, and no other's value: their ids come from the
+    identifiers alone (bitwarden.py), and each is then read by its id. With the token in use
+    where it sees that project, or else with one typed for this run, which nothing keeps and
+    the command never gets."""
+    from . import bitwarden  # noqa: PLC0415
+    found = visible(projects, project)
+    if found is None:
+        env = {**env, "BWS_ACCESS_TOKEN": typed(project)}
+        found = visible(bitwarden_projects(env), project)
+        if found is None:
+            raise Stop(f"That token's machine account can't see the project {project}, which {CONFIG}'s also names.")
+    if (why := bitwarden.ensure()) is not None:
+        raise Stop(why)
+    try:
+        ids = bitwarden.names(env["BWS_ACCESS_TOKEN"], str(found.get("organizationId")), str(found["id"]))
+    except bitwarden.WriteFailed as error:
+        raise Stop(f"Bitwarden refused to list {project}: {error}") from None
+    if missing := [n for n in names if n not in ids]:
+        raise Stop(f"not in {project}: {', '.join(missing)}, which {CONFIG}'s also names.")
+    if twice := [n for n in names if len(ids[n]) > 1]:
+        raise Stop(f"more than one secret of {project} is named {', '.join(twice)}.")
+    return [secret(env, project, n, ids[n][0]) for n in names]
+
+
+def secret(env: dict[str, str], project: str, name: str, key: str) -> dict:
+    """One secret, by its id, as `bws secret list` gives one."""
+    failed = f"bws could not read {name} of project {project}."
+    done = subprocess.run(["bws", "secret", "get", key, "--output", "json"], env=env, stdout=subprocess.PIPE,
+                          text=True, check=False)
+    try:
+        got = json.loads(done.stdout) if done.returncode == 0 else None
+    except ValueError:
+        got = None
+    if not isinstance(got, dict) or got.get("key") != name:
+        raise Stop(failed)
+    return got
+
+
+def typed(project: str) -> str:
+    """A token for this run, typed at the terminal and not echoed."""
+    from .github_app import ask_hidden  # noqa: PLC0415
+    try:
+        os.close(os.open("/dev/tty", os.O_RDWR | os.O_NOCTTY))
+    except OSError:
+        raise Stop(f"the token in use can't see the project {project}, which {CONFIG}'s also names, and there is "
+                   "no terminal to ask for one that can.") from None
+    given = ask_hidden(f"Bitwarden access token that may read {project} (hidden, and not kept): ").strip()
+    if not given:
+        raise Stop(f"no token was given for the project {project}.")
+    return given
 
 
 def ci_settings(root: Path) -> tuple[str, list[str]] | None:
