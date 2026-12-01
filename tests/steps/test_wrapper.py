@@ -6,8 +6,10 @@ from __future__ import annotations
 import json
 import os
 import shlex
+import sys
 
 import pytest
+from conftest import without_terminal
 from pubtest.steps.programs import run_command
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -112,7 +114,10 @@ def with_token(pubtest_ctx, repo, env, fake, runner, token):
 @when(parsers.parse('the command runs through "{runner}" with no token'), target_fixture="result")
 def no_token(pubtest_ctx, repo, env, fake, runner):
     env["BWS_ACCESS_TOKEN"] = None
-    return _wrapper(pubtest_ctx, fake, env, runner, fake / "show")
+    env.update({"PATH": f"{fake / 'bin'}:{os.environ['PATH']}", "FAKE_BWS": str(fake), "SHOW_ENV": str(fake / "seen.env")})
+    assert runner == "pubsec run", runner
+    # In a session of its own: a terminal running the suite would be asked for the token.
+    return without_terminal(pubtest_ctx, [sys.executable, "-m", "pubsec.cli", "run", "--", str(fake / "show")], [], repo)
 
 
 @when(parsers.parse('"{runner}" runs a command that exits {code:d}, with the token "{token}"'),

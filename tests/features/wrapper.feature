@@ -45,11 +45,12 @@ Feature: pubsec run runs one command with the repository's secrets in its enviro
     And stderr mentions "can't see the project infra"
     And the command did not run
 
-  Scenario: With no token, it says where to put one
+  Scenario: With no token and no terminal, it says where to put one
     Given a service whose Terraform declares "hcloud_token"
     When the command runs through "pubsec run" with no token
     Then it fails
     And stderr mentions "BWS_ACCESS_TOKEN=..."
+    And stderr mentions "run this at a terminal, which asks for one"
 
   Scenario: The command's exit code is pubsec run's
     Given a service whose Terraform declares "hcloud_token"
