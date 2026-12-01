@@ -1,4 +1,5 @@
 {
+  "version": 2,
   "uses": [
     {
       "plugin": "bitwarden.secrets",
@@ -21,8 +22,7 @@
     {
       "plugin": "github.app-token",
       "paths": [
-        ".github/workflows/main.yml",
-        ".github/workflows/pr.yml",
+        ".github/workflows/ci.yml",
         "src/pubsec/app_secrets.py",
         "src/pubsec/github_app.py",
         "src/pubsec/org_secrets.py"
@@ -52,8 +52,7 @@
     {
       "plugin": "sonarcloud.scan",
       "paths": [
-        ".github/workflows/main.yml",
-        ".github/workflows/pr.yml"
+        ".github/workflows/ci.yml"
       ],
       "mode": "required"
     },
@@ -77,5 +76,61 @@
   ],
   "own_hosts": [
     "sustenaut.eu"
+  ],
+  "outside_caller": [
+    {
+      "path": "src/pubsec/app_secrets.py",
+      "program": "gh",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/app_secrets.py",
+      "program": "git",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/bitwarden.py",
+      "program": "uv",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/ci_values.py",
+      "program": "gh",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/github_app.py",
+      "program": "bws",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/needs/gcp.py",
+      "program": "gcloud",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/org_secrets.py",
+      "program": "gh",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/run.py",
+      "program": "bws",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    },
+    {
+      "path": "src/pubsec/service_account_key.py",
+      "program": "gcloud",
+      "until": "2026-12-31",
+      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+    }
   ]
 }
