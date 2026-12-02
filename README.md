@@ -198,6 +198,13 @@ visible to selected repositories, and which listed repositories it is not
 visible to, and for a variable whether its value is Bitwarden's; it exits 1 on
 any difference. A secret's value is never compared, as GitHub never returns one.
 
+GitHub can answer 404 to adding a repository it has only just made visible to
+the org; each add is retried after 1, 2 and 4 seconds. A write that still fails
+does not stop the run: the rest are written, and at the end it prints, in yellow
+on a terminal, a **Not done:** list naming each one, GitHub's answer, the page to
+do it by hand, and the next step (run it again, which adds only what is
+missing), and exits 1.
+
 It runs as your `gh` login, which must be an organization owner's with the
 `admin:org` scope (`gh auth refresh -h github.com -s admin:org`). A secret's value
 reaches `gh secret set --no-store` on its standard input, which seals it to the
