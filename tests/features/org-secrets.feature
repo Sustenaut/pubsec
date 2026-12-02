@@ -172,3 +172,26 @@ Feature: pubsec org-secrets sets an organization's secrets and variables for the
       | {"org": "o", "repositories": ["r"], "app": {"key": {"from": "k"}}}                                                                     | key needs "from"                              |
       | {"org": "o", "repositories": ["r"], "app": {"key": {"from": "k", "to": "K"}}, "visibility": "all"}                                     | visibility is not a setting                   |
       | [{"org": "o", "repositories": ["r"], "app": {"key": {"from": "k", "to": "K"}}}, {"org": "O", "repositories": ["s"], "app": {"key": {"from": "j", "to": "K"}}}] | two of them set the secret K in o |
+
+  Scenario: An add GitHub answers 404 for a moment is tried again, and taken
+    Given a pubrules.json whose org_secrets block names an app's client id and key for pubpr
+    And Bitwarden has both values
+    And GitHub answers 404 to adding "pubpr" to the variable "DATA_APP_CLIENT_ID" 2 times
+    When I run "pubsec org-secrets"
+    Then it succeeds
+    And it prints "added    pubpr to variable DATA_APP_CLIENT_ID"
+    And the variable "DATA_APP_CLIENT_ID" is visible to selected repositories: "pubpr"
+
+  Scenario: An add that keeps failing does not stop the others, and fails the run naming it
+    Given a pubrules.json whose org_secrets block reads {"org": "example-org", "repositories": ["pubpr", "other-repo"], "app": {"client_id": {"from": "data-reader-client-id", "to": "DATA_APP_CLIENT_ID"}, "key": {"from": "data-reader-key", "to": "DATA_APP_KEY"}}}
+    And Bitwarden has both values
+    And GitHub answers 404 to adding "pubpr" to the variable "DATA_APP_CLIENT_ID" every time
+    When I run "pubsec org-secrets"
+    Then the exit code is 1
+    And it prints "FAILED   pubpr to variable DATA_APP_CLIENT_ID"
+    And it prints "added    other-repo to variable DATA_APP_CLIENT_ID"
+    And it prints "Not done:"
+    And it prints "pubpr was not added to the variable DATA_APP_CLIENT_ID in example-org"
+    And it prints "Next: run `./with-secrets ./pubsec org-secrets` again"
+    And the variable "DATA_APP_CLIENT_ID" is visible to selected repositories: "other-repo"
+    And the secret "DATA_APP_KEY" is visible to selected repositories: "pubpr,other-repo"

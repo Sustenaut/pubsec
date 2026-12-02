@@ -86,6 +86,12 @@ if len(parts) == 6 and method == "GET":
     ids = sorted(there["repos"])[(page - 1) * size:page * size]
     answer(200, {{"total_count": len(there["repos"]), "repositories": [{{"id": i}} for i in ids]}})
 if len(parts) == 7 and method == "PUT":
+    lag = state.setdefault("lag", {{}})
+    key = f"{{kinds}}/{{name}}/{{parts[6]}}"
+    if lag.get(key, 0) != 0:
+        lag[key] -= 1
+        save()
+        answer(404, {{"message": "Not Found"}})
     if int(parts[6]) not in there["repos"]:
         there["repos"].append(int(parts[6]))
     save()
@@ -106,6 +112,8 @@ def gh(tmp_path, env):
     env["GH_STATE"] = str(state)
     env["GH_LOG"] = str(tmp_path / "gh.log")
     env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+    # GitHub's lag on an add is retried without waiting here.
+    env["PUBSEC_ORG_SECRETS_WAIT"] = "0"
     return tmp_path
 
 
@@ -174,6 +182,14 @@ def has_variable(gh, name, value, repos):
 @given(parsers.parse('the org has the variable "{name}" as the client id, visible to "{repos}"'))
 def has_variable_client_id(gh, name, repos):
     has_variable(gh, name, CLIENT_ID, repos)
+
+
+@given(parsers.re(r'GitHub answers 404 to adding "(?P<repo>[^"]+)" to the (?P<kind>secret|variable) '
+                  r'"(?P<name>[^"]+)" (?P<times>\d+ times|every time)'))
+def lags(gh, repo, kind, name, times):
+    count = -1 if times == "every time" else int(times.split()[0])
+    _change(gh, lambda s: s.setdefault("lag", {})
+            .__setitem__(f"{kind}s/{name}/{REPOSITORIES[repo]}", count))
 
 
 @given("gh's login may not manage the org's secrets")
