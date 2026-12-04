@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.6.0 is released as v0.6.0 from commit a2ed11d8370578ac9d29d1caabcc780c8ce489a7.",
+      "content": "pubsec 0.6.1 is released as v0.6.1 from commit 161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.6.0",
+            "0.6.1",
             "pubsec --version",
-            "pubsec 0.6.0",
-            "v0.6.0",
-            "a2ed11d8370578ac9d29d1caabcc780c8ce489a7"
+            "pubsec 0.6.1",
+            "v0.6.1",
+            "161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb"
           ]
         ]
       },
-      "scope": "the published release v0.6.0 of pubsec",
+      "scope": "the published release v0.6.1 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "a2ed11d8370578ac9d29d1caabcc780c8ce489a7"
+          "revision": "161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.6.0 was released on 2026-12-01 from commit a2ed11d8370578ac9d29d1caabcc780c8ce489a7 with these changes.",
+      "content": "pubsec 0.6.1 was released on 2026-12-04 from commit 161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb with these changes.",
       "data": {
         "columns": [
           {
@@ -57,24 +57,24 @@
         ],
         "rows": [
           [
-            "changed",
-            "pubsec run and ci-values with no BWS_ACCESS_TOKEN, in the environment or .env, ask for one at the terminal, hidden, for that run, in place of stopping; nothing keeps it and the command does not get it; without a terminal they stop as before"
+            "fixed",
+            "pubsec org-secrets tries an add GitHub answers 404 again (after 1, 2 and 4 seconds), as GitHub can refuse it for a moment just after a selection changed by hand; an add that still fails no longer stops the run: every other listed repository is added, then it prints, in yellow on a terminal, each one it could not add with GitHub's answer and where to add it by hand, says to run it again, and exits 1"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.6.0 of pubsec",
+      "scope": "the published release v0.6.1 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "a2ed11d8370578ac9d29d1caabcc780c8ce489a7"
+          "revision": "161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb"
         }
       ]
     }
   },
-  "created": "2026-12-01T00:00:00Z",
+  "created": "2026-12-04T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
