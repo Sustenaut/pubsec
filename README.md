@@ -189,6 +189,11 @@ so a repository already selected stays and none is ever taken off; to take one
 off, do it on GitHub. One that exists visible to all or to private repositories
 is never narrowed: the run refuses, before writing anything, to change it.
 
+`"repositories": "all"` makes the app's values visible to every repository of
+the organization instead, as a value all their workflows read is (a release
+app's client id). One that exists visible to fewer is widened to all, which
+takes it from no one, and `--check` reports one that is not.
+
 It checks the values as `app-secrets` does (digits, `Iv`, BEGIN and END lines),
 then asks GitHub what it has, shows that, and writes, with no prompt: it only
 sets the named values and adds repositories. A missing value, a repository that

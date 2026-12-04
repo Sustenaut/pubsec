@@ -21,6 +21,11 @@ selection: a repository already selected stays, and none is ever taken off. An
 existing one visible to all or to private repositories is not narrowed: the
 run refuses before writing anything, as narrowing it would take it from others.
 
+`"repositories": "all"` makes each of the app's values visible to every
+repository of the organization instead, as a value every repository's workflows
+read (a release app's client id) is. One that exists visible to fewer is
+widened to all, which takes it from no one.
+
     ./with-secrets ./pubsec org-secrets --check   # reports drift, writes nothing
     ./with-secrets ./pubsec org-secrets
 
@@ -69,6 +74,8 @@ NEEDS_ADMIN = ("this gh login may not manage {org}'s Actions secrets and variabl
                "organization owner with the admin:org scope (gh auth refresh -h github.com -s admin:org), "
                "or a token with the organization's Secrets and Variables permissions")
 PAGE = 100
+# `"repositories": "all"`: visible to every repository of the organization.
+ALL = "all"
 
 
 def yellow(text: str) -> str:
@@ -97,6 +104,7 @@ class Item:
     name: str
     kind: str
     repositories: list[str]
+    everyone: bool = False
     exists: bool = False
     visibility: str | None = None
     selected: set[int] = field(default_factory=set)
@@ -120,8 +128,10 @@ def app_problems(app: Any) -> list[str]:
     if not (isinstance(org, str) and OWNER.fullmatch(org)):
         out.append('"org" is not an organization\'s name')
     repositories = app.get("repositories")
-    if not (isinstance(repositories, list) and repositories):
-        out.append('"repositories" must list the repositories, by name, that may read them')
+    if repositories == ALL:
+        pass
+    elif not (isinstance(repositories, list) and repositories):
+        out.append('"repositories" must list the repositories, by name, that may read them, or be "all"')
     else:
         out += [f"{json.dumps(name)} is not a repository's name, without its owner" for name in repositories
                 if not (isinstance(name, str) and REPOSITORY.fullmatch(name) and name not in (".", ".."))]
@@ -151,7 +161,8 @@ def plan(block: Any) -> list[Item]:
     """Every value the block names, in order."""
     apps = block if isinstance(block, list) else [block]
     return [Item(app["org"], slot, app["app"][slot]["from"], app["app"][slot]["to"], kind,
-                 list(dict.fromkeys(app["repositories"])))
+                 [] if app["repositories"] == ALL else list(dict.fromkeys(app["repositories"])),
+                 everyone=app["repositories"] == ALL)
             for app in apps for slot, kind in SLOTS.items() if slot in app["app"]]
 
 
@@ -239,6 +250,11 @@ def drift(item: Item, ids: dict[str, int], value: str) -> list[str]:
     """How GitHub's side differs from the config, one phrase each; none when it matches."""
     if not item.exists:
         return ["missing"]
+    if item.everyone:
+        out = [] if item.visibility == ALL else [f"visible to {item.visibility or 'unknown'} repositories, not all"]
+        if item.kind == "variable" and item.value != value:
+            out.append("its value differs from Bitwarden's")
+        return out
     if item.visibility != "selected":
         return [f"visible to {item.visibility or 'unknown'} repositories, not selected ones"]
     out = []
@@ -260,9 +276,32 @@ def sealed(item: Item, value: str) -> str:
     return box
 
 
+def write_all(item: Item, value: str, key: dict | None) -> None:
+    """Set an item visible to all repositories: its value, and its visibility when it saw fewer."""
+    if item.kind == "secret":
+        box = sealed(item, value)
+        if public_key(item.org)["key_id"] != key["key_id"]:
+            raise Stop(f"{item.org}'s public key changed while the {item.label} was sealed; run this again")
+        gh_api("PUT", item.path, f"the {item.label}", item.org,
+               {"encrypted_value": box, "key_id": key["key_id"], "visibility": ALL})
+        print(f"  set      {item.label} in {item.org}, visible to all repositories")
+    elif not item.exists:
+        gh_api("POST", f"orgs/{item.org}/actions/variables", f"the new {item.label}", item.org,
+               {"name": item.name, "value": value, "visibility": ALL})
+        print(f"  set      {item.label} in {item.org}, visible to all repositories")
+    elif item.value != value or item.visibility != ALL:
+        gh_api("PATCH", item.path, f"the {item.label}", item.org, {"value": value, "visibility": ALL})
+        print(f"  set      {item.label} in {item.org}, visible to all repositories")
+    else:
+        print(f"  same     {item.label} in {item.org}: Bitwarden's value, visible to all repositories")
+
+
 def write(item: Item, ids: dict[str, int], value: str, key: dict | None) -> list[str]:
     """Set the item's value, keeping who already sees it, then add each listed repository;
     what it could not add."""
+    if item.everyone:
+        write_all(item, value, key)
+        return []
     if item.kind == "secret":
         box = sealed(item, value)
         if public_key(item.org)["key_id"] != key["key_id"]:
@@ -364,7 +403,8 @@ def sync(config: dict, check: bool) -> int:
                 print(f"  drift    {item.label}: {'; '.join(found)}")
             else:
                 seen = "" if item.kind == "variable" else " (its value is not compared)"
-                print(f"  ok       {item.label}: visible to {', '.join(item.repositories)}{seen}")
+                who = "all repositories" if item.everyone else ", ".join(item.repositories)
+                print(f"  ok       {item.label}: visible to {who}{seen}")
     if check:
         print("A secret's value is never compared: GitHub never returns one.")
         if drifted:
@@ -372,7 +412,7 @@ def sync(config: dict, check: bool) -> int:
             return 1
         print(f"All {len(items)} match. --check: nothing was written.")
         return 0
-    if wide := [item for item in items if item.exists and item.visibility != "selected"]:
+    if wide := [item for item in items if not item.everyone and item.exists and item.visibility != "selected"]:
         names = ", ".join(f"{item.label} in {item.org}" for item in wide)
         raise Stop(f"{names}: visible to more than selected repositories. pubsec only adds repositories to a "
                    "selection, and narrowing it would take it from others, so nothing was written. Make it "
@@ -388,7 +428,8 @@ def sync(config: dict, check: bool) -> int:
                      "which adds only what is missing. If it fails the same way, add each one by hand "
                      "where it says."))
         return 1
-    print(f"Done: {len(items)} values, each visible to its listed repositories and those it already had.")
+    print(f"Done: {len(items)} values, each visible to all repositories or to its listed ones and those it "
+          "already had.")
     return 0
 
 
