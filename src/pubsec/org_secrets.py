@@ -37,6 +37,13 @@ reaches `gh secret set --no-store` on its standard input, which seals it to
 the organization's public key and prints only the sealed box; that goes to
 `gh api` on its standard input too. No value is printed or on a command line.
 `gh secret set --org --repos` is not used: it replaces the selection.
+
+Adding a repository can answer 404 for a short while after the selection was
+changed on GitHub's side (seen 2026-12-02, just after a variable was switched
+from all to selected repositories by hand). Each add is tried again, a second,
+then two, then four later (PUBSEC_ORG_SECRETS_WAIT scales the waits), and an add
+that still fails does not stop the others: the run adds every other listed
+repository, then names each one it could not add and fails.
 """
 
 from __future__ import annotations
@@ -46,6 +53,8 @@ import json
 import os
 import re
 import subprocess
+import sys
+import time
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -60,6 +69,18 @@ NEEDS_ADMIN = ("this gh login may not manage {org}'s Actions secrets and variabl
                "organization owner with the admin:org scope (gh auth refresh -h github.com -s admin:org), "
                "or a token with the organization's Secrets and Variables permissions")
 PAGE = 100
+
+
+def yellow(text: str) -> str:
+    """Text in yellow on a terminal, so what was not done stands out; as it is
+    when piped or when NO_COLOR is set."""
+    if os.environ.get("NO_COLOR") or not sys.stdout.isatty():
+        return text
+    return f"\033[33m{text}\033[0m"
+
+
+# The waits, in seconds, before trying an add that GitHub answered 404 again.
+WAITS = (1, 2, 4)
 
 
 class Stop(Exception):
@@ -239,8 +260,9 @@ def sealed(item: Item, value: str) -> str:
     return box
 
 
-def write(item: Item, ids: dict[str, int], value: str, key: dict | None) -> None:
-    """Set the item's value, keeping who already sees it, then add each listed repository."""
+def write(item: Item, ids: dict[str, int], value: str, key: dict | None) -> list[str]:
+    """Set the item's value, keeping who already sees it, then add each listed repository;
+    what it could not add."""
     if item.kind == "secret":
         box = sealed(item, value)
         if public_key(item.org)["key_id"] != key["key_id"]:
@@ -260,11 +282,36 @@ def write(item: Item, ids: dict[str, int], value: str, key: dict | None) -> None
         print(f"  set      {item.label} in {item.org}")
     else:
         print(f"  same     {item.label} in {item.org}: its value is already Bitwarden's")
+    failed = []
     for name in item.repositories:
         if ids[name] in item.selected:
             continue
-        gh_api("PUT", f"{item.path}/repositories/{ids[name]}", f"adding {name} to the {item.label}", item.org)
-        print(f"  added    {name} to {item.label}")
+        if (why := add(item, name, ids[name])) is None:
+            print(f"  added    {name} to {item.label}")
+        else:
+            print(yellow(f"  FAILED   {name} to {item.label}: {why}"))
+            page = "variables" if item.kind == "variable" else "secrets"
+            failed.append(f"  {name} was not added to the {item.label} in {item.org}: {why}\n"
+                          f"    by hand: https://github.com/organizations/{item.org}/settings/{page}/actions, "
+                          f"{item.name}, repository access")
+    return failed
+
+
+def add(item: Item, name: str, repository_id: int) -> str | None:
+    """Add one repository to the item's selection: None once GitHub took it, or
+    why not. A 404 is tried again after each of WAITS, as GitHub can be slow to
+    take an add just after the selection changed on its side."""
+    scale = float(os.environ.get("PUBSEC_ORG_SECRETS_WAIT", "1"))
+    what = f"adding {name} to the {item.label}"
+    for wait in (*WAITS, None):
+        try:
+            gh_api("PUT", f"{item.path}/repositories/{repository_id}", what, item.org)
+            return None
+        except Stop as e:
+            if " with 404" not in str(e) or wait is None:
+                return str(e)
+            time.sleep(wait * scale)
+    return None
 
 
 def values(items: list[Item]) -> dict[str, str] | None:
@@ -331,8 +378,16 @@ def sync(config: dict, check: bool) -> int:
                    "selection, and narrowing it would take it from others, so nothing was written. Make it "
                    "visible to selected repositories on GitHub, or delete it, and run this again.")
     print("Writing")
+    failed = []
     for item in items:
-        write(item, ids[item.org], given[item.source], keys[item.org])
+        failed += write(item, ids[item.org], given[item.source], keys[item.org])
+    if failed:
+        print(yellow("Not done:"))
+        print(yellow("\n".join(failed)))
+        print(yellow("Everything else was written. Next: run `./with-secrets ./pubsec org-secrets` again, "
+                     "which adds only what is missing. If it fails the same way, add each one by hand "
+                     "where it says."))
+        return 1
     print(f"Done: {len(items)} values, each visible to its listed repositories and those it already had.")
     return 0
 
