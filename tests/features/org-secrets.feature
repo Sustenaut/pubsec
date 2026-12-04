@@ -99,6 +99,40 @@ Feature: pubsec org-secrets sets an organization's secrets and variables for the
     And it prints "secret DATA_APP_KEY in example-org: visible to more than selected repositories"
     And gh wrote nothing
 
+  Scenario: A client id for every repository is set as a variable visible to all of them
+    Given a pubrules.json whose org_secrets block reads {"org": "example-org", "repositories": "all", "app": {"client_id": {"from": "data-reader-client-id", "to": "RELEASE_APP_CLIENT_ID"}}}
+    And Bitwarden has both values
+    When I run "pubsec org-secrets"
+    Then it succeeds
+    And it prints "drift    variable RELEASE_APP_CLIENT_ID: missing"
+    And it prints "set      variable RELEASE_APP_CLIENT_ID in example-org, visible to all repositories"
+    And it does not print "added"
+    And the variable "RELEASE_APP_CLIENT_ID" holds the client id
+    And the variable "RELEASE_APP_CLIENT_ID" is visible to all repositories
+    And no value is printed or on a command line
+
+  Scenario: A variable visible to selected repositories is widened to all, and one already so is left alone
+    Given a pubrules.json whose org_secrets block reads {"org": "example-org", "repositories": "all", "app": {"client_id": {"from": "data-reader-client-id", "to": "RELEASE_APP_CLIENT_ID"}}}
+    And Bitwarden has both values
+    And the org has the variable "RELEASE_APP_CLIENT_ID" as the client id, visible to "pubpr"
+    When I run "pubsec org-secrets"
+    Then it succeeds
+    And it prints "drift    variable RELEASE_APP_CLIENT_ID: visible to selected repositories, not all"
+    And the variable "RELEASE_APP_CLIENT_ID" is visible to all repositories
+    When I run "pubsec org-secrets --check"
+    Then it succeeds
+    And it prints "ok       variable RELEASE_APP_CLIENT_ID: visible to all repositories"
+
+  Scenario: A secret for every repository is sealed and set visible to all of them
+    Given a pubrules.json whose org_secrets block reads {"org": "example-org", "repositories": "all", "app": {"key": {"from": "data-reader-key", "to": "RELEASE_APP_KEY"}}}
+    And Bitwarden has both values
+    When I run "pubsec org-secrets"
+    Then it succeeds
+    And it prints "set      secret RELEASE_APP_KEY in example-org, visible to all repositories"
+    And the secret "RELEASE_APP_KEY" is sealed to the org's key, with the key's value
+    And the secret "RELEASE_APP_KEY" is visible to all repositories
+    And no value is printed or on a command line
+
   Scenario Outline: A value missing or wrong in Bitwarden stops everything before GitHub is asked
     Given a pubrules.json whose org_secrets block names an app's client id and key for pubpr
     And Bitwarden has both values
@@ -164,6 +198,7 @@ Feature: pubsec org-secrets sets an organization's secrets and variables for the
       | "x"                                                                                                                                    | each must be an object                        |
       | {"org": "o/x", "repositories": ["r"], "app": {"key": {"from": "k", "to": "K"}}}                                                        | "org" is not an organization's name           |
       | {"org": "o", "repositories": [], "app": {"key": {"from": "k", "to": "K"}}}                                                             | "repositories" must list                      |
+      | {"org": "o", "repositories": "every", "app": {"key": {"from": "k", "to": "K"}}}                                                        | or be "all"                                   |
       | {"org": "o", "repositories": ["o/r"], "app": {"key": {"from": "k", "to": "K"}}}                                                        | "o/r" is not a repository's name              |
       | {"org": "o", "repositories": ["r"], "app": {}}                                                                                         | "app" must name one or more of                |
       | {"org": "o", "repositories": ["r"], "app": {"token": {"from": "k", "to": "K"}}}                                                        | token is not a setting                        |

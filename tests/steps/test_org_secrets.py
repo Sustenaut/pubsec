@@ -64,7 +64,7 @@ if parts[4:] == ["public-key"]:
 if len(parts) == 4:
     if method == "GET":
         answer(200, {{"total_count": len(held)}})
-    held[body["name"]] = {{"value": body["value"], "visibility": body["visibility"], "repos": body["selected_repository_ids"]}}
+    held[body["name"]] = {{"value": body["value"], "visibility": body["visibility"], "repos": body.get("selected_repository_ids", [])}}
     save()
     answer(201, {{}})
 name = parts[4]
@@ -76,6 +76,8 @@ if len(parts) == 5:
         answer(200, {{"name": name, "visibility": there["visibility"], **({{"value": there["value"]}} if "value" in there else {{}})}})
     if method == "PATCH":
         there["value"] = body["value"]
+        if "visibility" in body:
+            there["visibility"] = body["visibility"]
     if method == "PUT":
         held[name] = {{"sealed": body["encrypted_value"], "key_id": body["key_id"], "visibility": body["visibility"],
                       "repos": body.get("selected_repository_ids", [])}}
@@ -214,6 +216,11 @@ def visible_to(gh, kind, name, repos):
     held = _state(gh)[f"{kind}s"][name]
     assert held["visibility"] == "selected"
     assert sorted(held["repos"]) == sorted(REPOSITORIES[r] for r in repos.split(","))
+
+
+@then(parsers.parse('the {kind} "{name}" is visible to all repositories'))
+def visible_to_all(gh, kind, name):
+    assert _state(gh)[f"{kind}s"][name]["visibility"] == "all"
 
 
 @then("no selection was replaced: repositories were added one at a time")
