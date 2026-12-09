@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.6.1 is released as v0.6.1 from commit 161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb.",
+      "content": "pubsec 0.7.0 is released as v0.7.0 from commit 2d60a63e5dcab6011260f6bcd3c68d8593c65d9c.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.6.1",
+            "0.7.0",
             "pubsec --version",
-            "pubsec 0.6.1",
-            "v0.6.1",
-            "161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb"
+            "pubsec 0.7.0",
+            "v0.7.0",
+            "2d60a63e5dcab6011260f6bcd3c68d8593c65d9c"
           ]
         ]
       },
-      "scope": "the published release v0.6.1 of pubsec",
+      "scope": "the published release v0.7.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb"
+          "revision": "2d60a63e5dcab6011260f6bcd3c68d8593c65d9c"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.6.1 was released on 2026-12-04 from commit 161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb with these changes.",
+      "content": "pubsec 0.7.0 was released on 2026-12-09 from commit 2d60a63e5dcab6011260f6bcd3c68d8593c65d9c with these changes.",
       "data": {
         "columns": [
           {
@@ -57,24 +57,28 @@
         ],
         "rows": [
           [
-            "fixed",
-            "pubsec org-secrets tries an add GitHub answers 404 again (after 1, 2 and 4 seconds), as GitHub can refuse it for a moment just after a selection changed by hand; an add that still fails no longer stops the run: every other listed repository is added, then it prints, in yellow on a terminal, each one it could not add with GitHub's answer and where to add it by hand, says to run it again, and exits 1"
+            "added",
+            "org-secrets takes \"repositories\": \"all\": the app's values are set visible to every repository of the organization, a variable or secret visible to fewer is widened to all, and --check reports one that is not, so a value every repository's workflows read (a release app's client id) can be declared as an organization variable"
+          ],
+          [
+            "changed",
+            "pubsec reads one bitwarden block in pubrules.json (version 1): project, also, terraform, aliases and ci_values (from with-secrets.json), signing_keys (each entry {path, project, name}), github_app, to_github (the old top-level secrets list) and org_secrets. with-secrets.json and the top-level blocks are no longer read; pubrules's transformer moves them"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.6.1 of pubsec",
+      "scope": "the published release v0.7.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "161a5e4af99dded26ad2eb0f1b7a5e076ebbbabb"
+          "revision": "2d60a63e5dcab6011260f6bcd3c68d8593c65d9c"
         }
       ]
     }
   },
-  "created": "2026-12-04T00:00:00Z",
+  "created": "2026-12-09T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
