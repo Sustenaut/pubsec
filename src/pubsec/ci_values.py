@@ -41,6 +41,8 @@ LIMIT = 48 * 1024  # GitHub's, for one secret
 
 def gh(path: str) -> tuple[object | None, str]:
     """What the GitHub API answers for path; None, and what gh said, when it refuses."""
+    if not path.startswith("repos/"):
+        return None, f"refused to ask gh for {path!r}: not a repos/ path"
     done = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=False)
     if done.returncode != 0:
         return None, done.stderr.strip() or f"gh exited {done.returncode}"
