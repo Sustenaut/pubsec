@@ -386,6 +386,8 @@ def main(argv: list[str], root: Path | None = None) -> int:
     except Stop as stop:
         print(stop, file=sys.stderr)
         return 1
+    # Every name was checked where it was read; checked again where it becomes the command's.
+    env = {k: v for k, v in env.items() if ENV_NAME.fullmatch(k)}
     if cwd is not None:
         try:
             os.chdir(cwd)
@@ -393,8 +395,7 @@ def main(argv: list[str], root: Path | None = None) -> int:
             print(f"pubsec run: --cwd {cwd}: {error.strerror}", file=sys.stderr)
             return 1
     try:
-        # Every name was checked where it was read; checked again where it becomes the command's.
-        os.execvpe(command[0], command, {k: v for k, v in env.items() if ENV_NAME.fullmatch(k)})
+        os.execvpe(command[0], command, env)
     except FileNotFoundError:
         print(f"pubsec run: {command[0]}: not found", file=sys.stderr)
         return 127
