@@ -28,6 +28,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from . import config
 from .bitwarden import WriteFailed, ensure, names, scrub, write
 from .github_app import BWS_MISSING, BwsFailed, Stop, _listed, ask_hidden, bws
 
@@ -39,16 +40,13 @@ GCLOUD_MISSING = "gcloud is not installed: https://cloud.google.com/sdk/docs/ins
 def bitwarden_project(root: Path, named: str | None) -> str:
     if named:
         return named
-    config = root / "with-secrets.json"
-    project = None
-    if config.is_file():
-        try:
-            project = json.loads(config.read_text(encoding="utf-8")).get("project")
-        except (ValueError, AttributeError):
-            raise Stop("with-secrets.json is not a JSON object") from None
+    try:
+        project = config.block(root).get("project")
+    except config.Unreadable as error:
+        raise Stop(str(error)) from None
     if not project:
         raise Stop("no Bitwarden project: name one with --bitwarden-project, or run this where "
-                   "with-secrets.json names one")
+                   "pubrules.json's bitwarden block names one")
     return project
 
 

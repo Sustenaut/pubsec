@@ -1,5 +1,5 @@
 Feature: pubsec org-secrets sets an organization's secrets and variables for the repositories it lists
-  pubrules.json's org_secrets block names them, as github_app does a repository's.
+  pubrules.json's bitwarden block's org_secrets names them, as github_app does a repository's.
   An app's client id goes as a variable and its key as a secret, each visible to
   selected repositories. The listed ones are added one at a time, and none is
   ever taken off. Nothing is written until the values and GitHub's side check
@@ -182,7 +182,7 @@ Feature: pubsec org-secrets sets an organization's secrets and variables for the
     Given a file "pubrules.json" holding "{"kind": "utility"}"
     When I run "pubsec org-secrets"
     Then the exit code is 1
-    And it prints "pubrules.json has no org_secrets block"
+    And it prints "pubrules.json's bitwarden block has no org_secrets"
 
   Scenario Outline: A wrong org_secrets block is refused before anything is read
     Given a pubrules.json whose org_secrets block reads <block>

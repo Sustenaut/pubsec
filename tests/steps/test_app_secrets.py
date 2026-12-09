@@ -55,10 +55,7 @@ def _calls(log):
 
 @given(parsers.parse('a clone of "{slug}" whose github_app block names an app'))
 def clone(repo, log, slug):
-    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "github_app": BLOCK}))
-    subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
-    subprocess.run(["git", "remote", "add", "origin", f"https://github.com/{slug}.git"], cwd=repo,
-                   check=True)
+    _clone(repo, slug, {"github_app": BLOCK})
 
 
 @given(parsers.parse('a clone of "{slug}" whose github_app block names an app and its client id'))
@@ -68,28 +65,28 @@ def clone_client_id(repo, log, slug):
 
 
 def _clone(repo, slug, config):
-    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", **config}))
+    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "bitwarden": {"version": 1, **config}}))
     subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
     subprocess.run(["git", "remote", "add", "origin", f"https://github.com/{slug}.git"], cwd=repo, check=True)
 
 
 @given(parsers.parse('a clone of "{slug}" that names two apps and two other values'))
 def clone_many(repo, log, slug):
-    _clone(repo, slug, {"github_app": [BLOCK, OTHER_APP], "secrets": [
+    _clone(repo, slug, {"github_app": [BLOCK, OTHER_APP], "to_github": [
         {"from": "plain-token", "to": "PLAIN_TOKEN", "kind": "secret"},
         {"from": "plain-user", "to": "PLAIN_USER", "kind": "variable"}]})
 
 
-@given(parsers.parse('a clone of "{slug}" whose secrets list has "{name}" in the environment "{environment}", and in the repository'))
+@given(parsers.parse('a clone of "{slug}" whose to_github list has "{name}" in the environment "{environment}", and in the repository'))
 def clone_environment(repo, log, slug, name, environment):
-    _clone(repo, slug, {"secrets": [
+    _clone(repo, slug, {"to_github": [
         {"from": "plain-token", "to": name, "kind": "secret", "environment": environment},
         {"from": "plain-user", "to": name, "kind": "secret"}]})
 
 
 @given(parsers.parse('a clone of "{slug}" that names only "{name}" as a secret'))
 def clone_one(repo, log, slug, name):
-    _clone(repo, slug, {"secrets": [{"from": name, "to": "PLAIN_TOKEN", "kind": "secret"}]})
+    _clone(repo, slug, {"to_github": [{"from": name, "to": "PLAIN_TOKEN", "kind": "secret"}]})
 
 
 @given("Bitwarden has all those values")
@@ -125,7 +122,7 @@ def refuses(env, name):
 @given("its pubrules.json has a sound github_app block")
 def sound(repo):
     config = json.loads((repo / "pubrules.json").read_text())
-    config["github_app"] = BLOCK
+    config["bitwarden"] = {"version": 1, **config.get("bitwarden", {}), "github_app": BLOCK}
     (repo / "pubrules.json").write_text(json.dumps(config))
 
 

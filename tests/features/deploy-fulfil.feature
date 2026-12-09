@@ -115,7 +115,7 @@ Feature: pubdeploy walk --fulfil makes what pubsec's needs lack, once the plan i
     And it prints "fulfilled: set secret EXAMPLE_TOKEN in example-org/example from Bitwarden's example-token, 17 bytes"
     And gh set "secret" "EXAMPLE_TOKEN"
 
-  Scenario: The deploy settings are set from the secrets block's entries
+  Scenario: The deploy settings are set from the to_github entries
     Given GitHub holds no secret "SUSTENAUT_DEPLOY_SSH_KEY"
     And Bitwarden's "example-deploy-key" is another value
     When I run pubdeploy "walk" "--fulfil" "--yes"

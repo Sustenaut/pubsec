@@ -1,6 +1,6 @@
 Feature: pubsec signing-key backup copies the signing keys repositories declare to Bitwarden
   A repository names each signing key it uses, and the Bitwarden project and
-  secret it is backed up to, in pubrules.json's signing_keys. `pubsec
+  secret it is backed up to, in pubrules.json's bitwarden.signing_keys. `pubsec
   signing-key backup` writes each declared key that is on this machine and not
   yet in its project, from memory, with the token typed at a hidden prompt. It
   never overwrites a secret, and never prints a key.

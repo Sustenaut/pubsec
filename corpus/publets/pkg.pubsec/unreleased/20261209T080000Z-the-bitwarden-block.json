@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "pubsec reads one bitwarden block in pubrules.json (version 1): project, also, terraform, aliases and ci_values (from with-secrets.json), signing_keys (each entry {path, project, name}), github_app, to_github (the old top-level secrets list) and org_secrets. with-secrets.json and the top-level blocks are no longer read; pubrules's transformer moves them"
+}

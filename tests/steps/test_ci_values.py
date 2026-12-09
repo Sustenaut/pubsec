@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import pytest
+from conftest import bitwarden_block
 from pubtest.steps.programs import run_command
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -76,7 +77,7 @@ def ci(repo, how):
     def put(settings):
         settings["ci_values"] = how(settings.get("ci_values"))
         return settings
-    change(repo / "with-secrets.json", put)
+    bitwarden_block(repo, put)
 
 
 def listed(names=VALUES):
@@ -87,9 +88,9 @@ def listed(names=VALUES):
 def clone(repo, fake, slug, environment, a, b):
     (repo / "infra").mkdir()
     (repo / "infra" / "secrets.tf").write_text('locals {\n  secrets = {\n    "linear-api-key" = "a key",\n  }\n}\n')
-    (repo / "with-secrets.json").write_text(json.dumps({
+    bitwarden_block(repo, lambda _: {
         "project": "infra", "terraform": {"dir": "infra", "secrets": "map", "names_from": "infra/secrets.tf"},
-        "ci_values": {"environment": environment, "names": [a, b]}}))
+        "ci_values": {"environment": environment, "names": [a, b]}})
     subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
     subprocess.run(["git", "remote", "add", "origin", f"https://github.com/{slug}.git"], cwd=repo, check=True)
 

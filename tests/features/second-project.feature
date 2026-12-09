@@ -1,5 +1,5 @@
 Feature: pubsec run takes named values from a second Bitwarden project
-  with-secrets.json's `also` names another project and the secrets taken from
+  pubrules.json's bitwarden block's `also` names another project and the secrets taken from
   it, and no other of its values is read: their ids come from the project's
   identifiers, and each is read by its id. The token in use reads them where it
   sees that project; otherwise one is asked for at the terminal, for this run
@@ -72,7 +72,7 @@ Feature: pubsec run takes named values from a second Bitwarden project
       | refuses to list its secrets          | Bitwarden refused to list keys                        |
 
   Scenario Outline: An also that cannot be used is said
-    Given with-secrets.json's also is <given>
+    Given the bitwarden block's also is <given>
     When the command runs with a token that sees both projects
     Then it fails
     And stderr mentions "<why>"
@@ -99,7 +99,7 @@ Feature: pubsec run takes named values from a second Bitwarden project
     And Bitwarden was asked for nothing
 
   Scenario: With no token kept, one is asked for at the terminal, and the command does not get it
-    Given with-secrets.json has no also
+    Given the bitwarden block has no also
     When the command runs with no token kept, and the token "team-tok" is typed
     Then it succeeds
     And the terminal was asked 1 time

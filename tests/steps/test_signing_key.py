@@ -93,14 +93,14 @@ def fakes(tmp_path, env):
 
 def _declare(repo, entries, key=CORPUS_KEY):
     repo.mkdir(parents=True, exist_ok=True)
-    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "signing_keys": entries}))
+    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "bitwarden": {"version": 1, "signing_keys": entries}}))
     if key is not None:
         (repo / "corpus" / ".publet").mkdir(parents=True, exist_ok=True)
         (repo / "corpus" / ".publet" / "signing.key").write_text(key)
 
 
 def _entry(path, name, project="the-project"):
-    return {"path": path, "bitwarden": {"project": project, "name": name}}
+    return {"path": path, "project": project, "name": name}
 
 
 @given(parsers.parse('a repository that declares its corpus key as "{name}" in the project "{project}"'))
@@ -112,7 +112,7 @@ def declares_corpus_key(repo, fakes, name, project):
                      'named "{label}"'))
 def declares_by_id(repo, fakes, name, uuid, label):
     _declare(repo, [{"path": "corpus/.publet/signing.key",
-                     "bitwarden": {"project": {"id": uuid, "name": label}, "name": name}}])
+                     "project": {"id": uuid, "name": label}, "name": name}])
 
 
 @given(parsers.parse('a repository that declares "{path}" as "{name}" in the project "{project}"'))
@@ -163,7 +163,7 @@ def holds_other(env, value, name):
 @given(parsers.parse("its pubrules.json's signing_keys is {block}"))
 def block(repo, block):
     config = json.loads((repo / "pubrules.json").read_text())
-    config["signing_keys"] = json.loads(block)
+    config["bitwarden"] = {"version": 1, "signing_keys": json.loads(block)}
     (repo / "pubrules.json").write_text(json.dumps(config))
 
 

@@ -13,6 +13,7 @@ import sys
 import time
 
 import pytest
+from conftest import bitwarden_block
 from pubtest.core import Result
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -121,7 +122,7 @@ def held(project, key, value, number):
 
 @given(parsers.parse('a repository that reads the project "{project}", and also "{a}" and "{b}" from "{other}"'))
 def repository(repo, fake, project, a, b, other):
-    (repo / "with-secrets.json").write_text(json.dumps({"project": project, "also": {"project": other, "names": [a, b]}}))
+    bitwarden_block(repo, lambda _: {"project": project, "also": {"project": other, "names": [a, b]}})
     subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
     subprocess.run(["git", "remote", "add", "origin", "https://github.com/example-org/thing.git"], cwd=repo, check=True)
 
@@ -157,20 +158,20 @@ def refuses_list(fake):
     change(fake / "state.json", lambda s: {**s, "refuse_list": True})
 
 
-@given(parsers.parse("with-secrets.json's also is {text}"))
+@given(parsers.parse("the bitwarden block's also is {text}"))
 def also_is(repo, text):
-    change(repo / "with-secrets.json", lambda c: {**c, "also": json.loads(text)})
+    bitwarden_block(repo, lambda c: {**c, "also": json.loads(text)})
 
 
 @given(parsers.parse('Terraform takes its secrets as a map of "{name}"'))
 def as_map(repo, name):
     (repo / "secrets.tf").write_text(f'locals {{\n  secrets = {{\n    "{name}" = "a key",\n  }}\n}}\n')
-    change(repo / "with-secrets.json", lambda c: {**c, "terraform": {"secrets": "map", "names_from": "secrets.tf"}})
+    bitwarden_block(repo, lambda c: {**c, "terraform": {"secrets": "map", "names_from": "secrets.tf"}})
 
 
 @given(parsers.parse('ci_values names "{a}" and "{b}", for an environment limited to main'))
 def ci(repo, a, b):
-    change(repo / "with-secrets.json", lambda c: {**c, "ci_values": {"environment": "terraform", "names": [a, b]}})
+    bitwarden_block(repo, lambda c: {**c, "ci_values": {"environment": "terraform", "names": [a, b]}})
 
 
 @given("PUBSEC_VALUES holds both")
@@ -334,9 +335,9 @@ def did_not_run(fake):
     assert not (fake / "seen.json").exists()
 
 
-@given("with-secrets.json has no also")
+@given("the bitwarden block has no also")
 def no_also(repo):
-    change(repo / "with-secrets.json", lambda c: {k: v for k, v in c.items() if k != "also"})
+    bitwarden_block(repo, lambda c: {k: v for k, v in c.items() if k != "also"})
 
 
 @given(parsers.parse('the repository\'s .env holds "{line}"'))

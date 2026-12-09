@@ -89,12 +89,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="pubsec", description=__doc__.split("\n")[0])
     parser.add_argument("--version", action="version", version=f"pubsec {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("run", help="run one command with with-secrets.json's Bitwarden secrets in its "
+    commands.add_parser("run", help="run one command with the Bitwarden secrets pubrules.json's bitwarden block names in its "
                                     "environment: run [--cwd DIR] -- COMMAND")
     p = commands.add_parser("app-secrets", help="send the secrets this repository's pubrules.json "
                                                 "names to it, through ./with-secrets")
     p.add_argument("--check", action="store_true", help="check the values, and send nothing")
-    p = commands.add_parser("ci-values", help="send the Bitwarden values with-secrets.json's ci_values names to "
+    p = commands.add_parser("ci-values", help="send the Bitwarden values the bitwarden block's ci_values names to "
                                               "their GitHub environment, as one secret pubsec run reads there")
     p.add_argument("--check", action="store_true", help="say what the environment has, and send nothing")
     p = commands.add_parser("org-secrets", help="set the organization secrets and variables pubrules.json's "
@@ -120,7 +120,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--account", required=True, metavar="EMAIL", help="the service account")
     p.add_argument("--secret", required=True, metavar="NAME", help="the secret to write")
     p.add_argument("--bitwarden-project", metavar="NAME",
-                   help="the Bitwarden project; by default, the one with-secrets.json names")
+                   help="the Bitwarden project; by default, the one pubrules.json's bitwarden block names")
     p.add_argument("--replace", action="store_true",
                    help="overwrite a secret that already has that name, instead of refusing")
     p.add_argument("--dry-run", action="store_true", help="show the plan, and do nothing")
@@ -142,13 +142,23 @@ def main(argv: list[str] | None = None) -> int:
     root = Path.cwd()
     if args.command == "app-secrets":
         from .app_secrets import run as app_secrets  # noqa: PLC0415
-        return app_secrets(read_config(root), args.check)
+        from .config import Unreadable, of  # noqa: PLC0415
+        try:
+            block = of(read_config(root))
+        except Unreadable as error:
+            sys.exit(f"pubsec: {error}")
+        return app_secrets(block, args.check)
     if args.command == "ci-values":
         from .ci_values import run as ci_values  # noqa: PLC0415
         return ci_values(root, args.check)
     if args.command == "org-secrets":
         from .org_secrets import run as org_secrets  # noqa: PLC0415
-        return org_secrets(read_config(root), args.check)
+        from .config import Unreadable, of  # noqa: PLC0415
+        try:
+            block = of(read_config(root))
+        except Unreadable as error:
+            sys.exit(f"pubsec: {error}")
+        return org_secrets(block, args.check)
     if args.command == "github-app":
         from .github_app import run as github_app  # noqa: PLC0415
         return github_app(confined(args.manifest, "the manifest"), args.replace, args.dry_run)

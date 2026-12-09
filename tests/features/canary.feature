@@ -170,7 +170,16 @@ Feature: No secret value is ever shown
     And a terminal that must not be asked
     And the walk names no Bitwarden project
     When the hook prepares a unit with a terminal
-    Then the result's "said" is "["pubsec: no Bitwarden project to write to: run the walk through ./with-secrets, or where with-secrets.json names one"]"
+    Then the result's "said" is "["pubsec: no Bitwarden project to write to: run the walk through ./with-secrets, or where pubrules.json's bitwarden block names one"]"
+    And the result's "units with a writer" is "0"
+
+  Scenario: The hook says why it can't read the block, rather than that it names no project
+    Given the deploy world with all well
+    And a terminal that must not be asked
+    And the walk names no Bitwarden project
+    And its pubrules.json's bitwarden block is of version 2
+    When the hook prepares a unit with a terminal
+    Then the result's "said" is "["pubsec: pubrules.json's bitwarden block must be version 1, which this pubsec reads; it has 2."]"
     And the result's "units with a writer" is "0"
 
   Scenario: Without a terminal the token comes from the file alone
