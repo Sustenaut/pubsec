@@ -1,13 +1,12 @@
 """`pubsec signing-key backup`: copy the signing keys repositories declare to Bitwarden.
 
 A repository says which signing keys it uses, and where each is backed up, in
-pubrules.json:
+pubrules.json's bitwarden block (config.py):
 
-    "signing_keys": [
+    "bitwarden": {"version": 1, "signing_keys": [
       {"path": "corpus/.publet/signing.key",
-       "bitwarden": {"project": {"id": "PROJECT-UUID", "name": "Pub"},
-                     "name": "pub-signing-key-example"}}
-    ]
+       "project": {"id": "PROJECT-UUID", "name": "Pub"}, "name": "pub-signing-key-example"}
+    ]}
 
 `path` is from the repository's root, or from the home directory when it
 starts with "~/": a key kept outside any repository is declared by the one
@@ -49,6 +48,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from .config import Unreadable
+from .config import of as block_of
+
 CONFIG = "pubrules.json"
 FIELD = "signing_keys"
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
@@ -72,7 +74,7 @@ class Declared:
 
 
 def problems(block: object) -> list[str]:
-    """What is wrong with a pubrules.json `signing_keys` block: one phrase each."""
+    """What is wrong with a bitwarden block's `signing_keys`: one phrase each."""
     if block is None:
         return []
     if not isinstance(block, list):
@@ -84,7 +86,7 @@ def problems(block: object) -> list[str]:
         if not isinstance(entry, dict):
             out.append(f"{where} must be an object")
             continue
-        out += [f"{where}: {key} is not a setting" for key in sorted(entry.keys() - {"path", "bitwarden"})]
+        out += [f"{where}: {key} is not a setting" for key in sorted(entry.keys() - {"path", "project", "name"})]
         path = entry.get("path")
         if not (isinstance(path, str) and path.strip()):
             out.append(f"{where} needs a path")
@@ -92,45 +94,41 @@ def problems(block: object) -> list[str]:
             out.append(f"{where}: path is from the repository's root, or starts with ~/: {path}")
         elif not path.startswith("~/") and ".." in Path(path).parts:
             out.append(f"{where}: path leaves the repository: {path}")
-        bitwarden = entry.get("bitwarden")
-        if not isinstance(bitwarden, dict):
-            out.append(f"{where} needs bitwarden, with a project and a name")
-            continue
-        out += [f"{where}: bitwarden.{key} is not a setting" for key in sorted(bitwarden.keys() - {"project", "name"})]
-        project, name = bitwarden.get("project"), bitwarden.get("name")
+        project, name = entry.get("project"), entry.get("name")
         if isinstance(project, dict):
-            out += [f"{where}: bitwarden.project.{key} is not a setting"
+            out += [f"{where}: project.{key} is not a setting"
                     for key in sorted(project.keys() - {"id", "name"})]
             if not (isinstance(project.get("id"), str) and UUID.fullmatch(project["id"])):
-                out.append(f"{where}: bitwarden.project.id must be the project's id, a UUID")
+                out.append(f"{where}: project.id must be the project's id, a UUID")
             if "name" in project and not (isinstance(project["name"], str) and project["name"].strip()):
-                out.append(f"{where}: bitwarden.project.name, if given, is the project's name")
+                out.append(f"{where}: project.name, if given, is the project's name")
             project = project.get("id")
         elif not (isinstance(project, str) and project.strip()):
-            out.append(f"{where} needs bitwarden.project: {{\"id\": …, \"name\": …}}, or the project's id or name")
+            out.append(f"{where} needs project: {{\"id\": …, \"name\": …}}, or the project's id or name")
         if not (isinstance(name, str) and NAME.fullmatch(name)):
-            out.append(f"{where}: bitwarden.name must be a letter, then letters, digits, _ and -")
+            out.append(f"{where}: name must be a letter, then letters, digits, _ and -")
         elif (project, name) in names:
             out.append(f"{where}: {name} is declared twice")
         names.add((project, name))
     return out
 
 
-def declared(repo: Path, config: dict) -> list[Declared]:
+def declared(repo: Path, block: dict) -> list[Declared]:
+    """The keys a bitwarden block declares."""
     out = []
-    for entry in config.get(FIELD) or []:
+    for entry in block.get(FIELD) or []:
         path = Path(entry["path"]).expanduser() if entry["path"].startswith("~/") else repo / entry["path"]
-        project = entry["bitwarden"]["project"]
+        project = entry["project"]
         if isinstance(project, dict):
-            out.append(Declared(repo, path, project["id"], entry["bitwarden"]["name"], project.get("name")))
+            out.append(Declared(repo, path, project["id"], entry["name"], project.get("name")))
         else:
-            out.append(Declared(repo, path, project, entry["bitwarden"]["name"]))
+            out.append(Declared(repo, path, project, entry["name"]))
     return out
 
 
-def undeclared(repo: Path, config: dict) -> list[Path]:
-    """The corpus keys here that pubrules.json does not declare."""
-    named = {Path(entry.get("path", "")) for entry in config.get(FIELD) or [] if isinstance(entry, dict)}
+def undeclared(repo: Path, block: dict) -> list[Path]:
+    """The corpus keys here that the bitwarden block does not declare."""
+    named = {Path(entry.get("path", "")) for entry in block.get(FIELD) or [] if isinstance(entry, dict)}
     return [repo / place for place in KEY_PLACES if (repo / place).is_file() and Path(place) not in named]
 
 
@@ -164,20 +162,24 @@ def _read_declarations(under: Path | None, point_out: bool = False
     keys: dict[tuple[str, str], list[Declared]] = {}
     for repo in repositories(under):
         try:
-            config = json.loads((repo / CONFIG).read_text(encoding="utf-8"))
+            block = block_of(json.loads((repo / CONFIG).read_text(encoding="utf-8")))
         except ValueError:
             print(f"{repo / CONFIG}: not JSON; skipped")
             failed = True
             continue
-        if wrong := problems(config.get(FIELD)):
+        except Unreadable as error:
+            print(f"{error} Skipped.")
+            failed = True
+            continue
+        if wrong := problems(block.get(FIELD)):
             for phrase in wrong:
                 print(f"{repo / CONFIG}: {phrase}")
             failed = True
             continue
         if point_out:
-            for path in undeclared(repo, config):
-                print(f"{path}: a signing key {CONFIG} does not declare; add it to {FIELD} to back it up")
-        for key in declared(repo, config):
+            for path in undeclared(repo, block):
+                print(f"{path}: a signing key {CONFIG} does not declare; add it to bitwarden.{FIELD} to back it up")
+        for key in declared(repo, block):
             keys.setdefault((key.project, key.name), []).append(key)
     return keys, failed
 

@@ -9,7 +9,7 @@ import shlex
 import sys
 
 import pytest
-from conftest import without_terminal
+from conftest import bitwarden_block, without_terminal
 from pubtest.steps.programs import run_command
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -47,8 +47,7 @@ def fake(tmp_path):
 
 
 def service_repo(repo, project):
-    (repo / "with-secrets.json").write_text(json.dumps({"project": project,
-                                                        "terraform": {"dir": ".", "secrets": "declared"}}))
+    bitwarden_block(repo, lambda _: {"project": project, "terraform": {"dir": ".", "secrets": "declared"}})
 
 
 @given(parsers.parse('a service whose Terraform declares "{variable}"'))
@@ -63,18 +62,15 @@ def as_map(repo, name):
     (repo / "infra").mkdir()
     (repo / "infra" / "secrets.tf").write_text(
         f'locals {{\n  secrets = {{\n    "{name}" = "a key",\n  }}\n}}\n')
-    settings = json.loads((repo / "with-secrets.json").read_text())
-    settings["terraform"] = {"dir": "infra", "secrets": "map", "names_from": "infra/secrets.tf"}
-    (repo / "with-secrets.json").write_text(json.dumps(settings))
+    bitwarden_block(repo, lambda b: {**b, "terraform": {"dir": "infra", "secrets": "map",
+                                                        "names_from": "infra/secrets.tf"}})
 
 
 @given(parsers.parse('the aliases file "{path}" maps "{alias}" to "{secret}"'))
 def aliases_file(repo, path, alias, secret):
     (repo / path).parent.mkdir(parents=True, exist_ok=True)
     (repo / path).write_text(json.dumps({"comment": "test", "aliases": {alias: secret}}))
-    settings = json.loads((repo / "with-secrets.json").read_text())
-    settings["aliases"] = [path]
-    (repo / "with-secrets.json").write_text(json.dumps(settings))
+    bitwarden_block(repo, lambda b: {**b, "aliases": [path]})
 
 
 def _holds(fake, project, pairs):
@@ -134,9 +130,18 @@ def missing_command(pubtest_ctx, repo, env, fake, runner, token, command):
     return _wrapper(pubtest_ctx, fake, env, runner, command)
 
 
-@given(parsers.parse('the repository has no "{path}"'))
-def removed(repo, path):
-    (repo / path).unlink()
+@given("its pubrules.json has no bitwarden block")
+def no_block(repo):
+    config = json.loads((repo / "pubrules.json").read_text())
+    config.pop("bitwarden")
+    (repo / "pubrules.json").write_text(json.dumps(config))
+
+
+@given(parsers.parse("its pubrules.json's bitwarden is {block}"))
+def block_is(repo, block):
+    config = json.loads((repo / "pubrules.json").read_text())
+    config["bitwarden"] = json.loads(block)
+    (repo / "pubrules.json").write_text(json.dumps(config))
 
 
 @then(parsers.parse('the command ran in "{directory}"'))

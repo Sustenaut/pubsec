@@ -265,3 +265,12 @@ def no_key(world, account):
 def env_name(name: str) -> str:
     """The name ./with-secrets exports a secret under."""
     return name.upper().replace("-", "_")
+
+
+def bitwarden_block(repo: Path, how) -> None:
+    """Change the bitwarden block of `repo`'s pubrules.json: `how` gets the block, or {}
+    when there is none, and gives the new one, which is always version 1."""
+    path = Path(repo) / "pubrules.json"
+    config = json.loads(path.read_text()) if path.exists() else {"kind": "utility"}
+    config["bitwarden"] = {**how(dict(config.get("bitwarden") or {})), "version": 1}
+    path.write_text(json.dumps(config))

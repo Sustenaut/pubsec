@@ -11,7 +11,8 @@ hash, by the commands that write (see "Making a service account key"), and
 `bws`, `gh` and `gcloud` are programs it runs.
 
 A repository runs its pinned pubsec as `./pubsec`, which pubrules's `sync` writes
-beside `./pubrules` wherever there is a `with-secrets.json` or a `deploy` block.
+beside `./pubrules` wherever pubrules.json has a `bitwarden` block or a `deploy`
+block.
 It runs the release wheel pubrules pins, through `uvx`, checking its sha256 on
 every run:
 
@@ -19,6 +20,32 @@ every run:
 ./pubsec --version
 ./pubsec types
 ```
+
+## The `bitwarden` block
+
+Everything a repository says about Bitwarden is in one block of its
+`pubrules.json`, which pubsec owns: pubrules checks that it is well formed and
+writes `./with-secrets` and `./pubsec` from it. It holds Bitwarden names and
+project ids, never a value.
+
+```json
+"bitwarden": {
+  "version": 1,
+  "project": "Sustenaut",
+  "also": {"project": "Pub", "names": ["some-key"]},
+  "terraform": {"dir": "infra", "secrets": "map", "names_from": "infra/secrets.tf"},
+  "aliases": ["infra/tailscale-aliases.json"],
+  "ci_values": {"environment": "terraform", "names": ["some-token"]},
+  "signing_keys": [{"path": "corpus/.publet/signing.key",
+                    "project": {"id": "PROJECT-UUID", "name": "Pub"}, "name": "pub-signing-key-example"}],
+  "github_app": {"id": {"from": "some-app-id", "to": "SOME_APP_ID"}, "...": "..."},
+  "to_github": [{"from": "some-token", "to": "SOME_TOKEN", "kind": "secret"}]
+}
+```
+
+This pubsec reads version 1 and refuses another. Each part is described below.
+A `with-secrets.json`, or a `signing_keys`, `github_app` or `secrets` outside
+the block, is not read: pubrules's transformer moves them in.
 
 ## Services: `./with-secrets`
 
@@ -35,7 +62,7 @@ repository's git-ignored `.env`, or else one it asks for at the terminal, hidden
 for that run), and runs the command with the secrets in
 its environment only: the calling shell never holds them, and no master
 password is asked for. It stops, naming the projects the token can see, when
-it cannot see the one configured. `with-secrets.json` is the repository's:
+it cannot see the one configured. The `bitwarden` block says which:
 
 | Setting | Meaning |
 |---|---|
@@ -79,9 +106,9 @@ it may not run, and 1, before anything runs, for a setting it can't use.
 
 ## Sending secrets to a repository
 
-A repository names the values it needs in its `pubrules.json`. A GitHub App has
+A repository names the values it needs in its `bitwarden` block. A GitHub App has
 three, and may have a fourth, its client id, in `github_app`, which may also be
-a list of apps. `secrets` lists any
+a list of apps. `to_github` lists any
 others, each with a `kind` of `secret` or `variable`:
 
 ```json
@@ -91,7 +118,7 @@ others, each with a `kind` of `secret` or `variable`:
   "key":             { "from": "some-app-key", "to": "SOME_APP_KEY" },
   "client_id":       { "from": "some-app-client-id", "to": "SOME_APP_CLIENT_ID" }
 },
-"secrets": [
+"to_github": [
   { "from": "some-token", "to": "SOME_TOKEN", "kind": "secret" },
   { "from": "some-user", "to": "SOME_USER", "kind": "variable" },
   { "from": "some-deploy-key", "to": "SOME_DEPLOY_KEY", "kind": "secret", "environment": "some-env" }
@@ -101,7 +128,7 @@ others, each with a `kind` of `secret` or `variable`:
 `from` is the secret's name in the Bitwarden project `./with-secrets` reads, and
 `to` its name on GitHub. An app's id, installation id and client id go as
 variables and its key as a secret, on the repository `origin` points at and no other. `environment`,
-on an entry in `secrets`, puts it in that GitHub environment, which must already
+on an entry in `to_github`, puts it in that GitHub environment, which must already
 exist, instead of the repository's own:
 
 ```sh
@@ -116,15 +143,15 @@ and each value reaches `gh` on its standard input. An app installed on several
 owners has a different installation id on each, so each repository names its own
 owner's. A workflow mints the app's token with
 `actions/create-github-app-token`, which takes the client id as `client-id`
-(its `app-id` is deprecated), and the key. `pubrules sync --check` checks both
-blocks.
+(its `app-id` is deprecated), and the key. `pubrules sync --check` checks
+both.
 
 ## A workflow's values, without a Bitwarden token
 
 A workflow that runs through `./pubsec run`, such as Terraform's, reads the
 whole Bitwarden project with a `BWS_ACCESS_TOKEN`. Instead, a laptop can send
 the values that workflow needs to its GitHub environment, as one secret,
-`PUBSEC_VALUES`. `with-secrets.json` names them by their Bitwarden names:
+`PUBSEC_VALUES`. The `bitwarden` block names them by their Bitwarden names:
 
 ```json
 "ci_values": { "environment": "terraform", "names": ["some-token", "other-token"] }
@@ -141,7 +168,7 @@ Terraform's `map` mode takes as the value's revision, the same from a laptop and
 from CI. With `PUBSEC_VALUES` in its environment, `pubsec run` reads the named
 values from it, asks Bitwarden nothing and needs no `bws`; the command sees
 neither it nor `PUBRULES_SECRETS_PROJECT`, as these are not the whole project.
-Values it lacks, or that `with-secrets.json` does not name, stop the run or stay
+Values it lacks, or that the block does not name, stop the run or stay
 out of it.
 
 Any workflow on any branch can read a repository's or an organization's secret,
@@ -302,7 +329,7 @@ ever being in a file, on a command line, or in Terraform's state:
 
 It shows the plan, and asks for a Bitwarden access token with write access to the
 project, at a hidden prompt, as `github-app create` does. The project is the one
-`with-secrets.json` names, or `--bitwarden-project`. It refuses if the secret is
+`bitwarden` block names, or `--bitwarden-project`. It refuses if the secret is
 there, found by name among the identifiers; `--replace` overwrites it. On a typed
 `yes`, `gcloud` writes the key to pubsec's pipe, and Bitwarden's SDK writes it,
 base64-encoded, from memory. If that write fails the new key is deleted from
@@ -316,13 +343,12 @@ Bitwarden's own SDK licence, not pubsec's.
 ## Backing up signing keys
 
 A repository names every signing key it uses, and where it is backed up, in
-`pubrules.json`:
+its `bitwarden` block:
 
 ```json
 "signing_keys": [
   {"path": "corpus/.publet/signing.key",
-   "bitwarden": {"project": {"id": "PROJECT-UUID", "name": "Pub"},
-                 "name": "pub-signing-key-example"}}
+   "project": {"id": "PROJECT-UUID", "name": "Pub"}, "name": "pub-signing-key-example"}
 ]
 ```
 
@@ -366,16 +392,16 @@ lists them:
 | bitwarden.adopt | the secret is in Bitwarden; when it is not, whether its `secret` (a Secret's key in the cluster) holds a value of its `format` (a regular expression) and `shape` to keep: missing if so, blocked if not (bitwarden.generated should make one then) | the cluster's value copied into Bitwarden, with its `note`, and kept for the Secret it came from: never printed | kubectl that reads Secrets (the admin channel or the plane), a write token |
 | gcp.service-account-key | the key in Bitwarden is one of the account's live keys | a new key, written to Bitwarden, deleted from Google if that fails | gcloud, a write token |
 | gcp.workload-identity | the workload's Kubernetes ServiceAccount may act as the Google account through the Workload Identity pool (`roles/iam.workloadIdentityUser` on the account, read from its IAM policy), so the workload needs no key | none: it proposes the grant, and with `granted_in` the row in that Terraform file | gcloud that may read the account's IAM policy |
-| github.secret | it is set, on the repository or in its environment | `gh secret set` of what the secrets and github_app blocks name, from Bitwarden, as `pubsec app-secrets` does | ./with-secrets |
+| github.secret | it is set, on the repository or in its environment | `gh secret set` of what the bitwarden block's to_github and github_app name, from Bitwarden, as `pubsec app-secrets` does | ./with-secrets |
 | github.variable | it is set, and is Bitwarden's value when one is named; one the variables block declares is the state file's, and only proposed. With its `default` (the variables block's, version 2: the code's own constant, any JSON value), one unset or empty, as a deploy renders a variable nothing sets, is ready at its default, and one set to a value equal to it, compared canonically, says so | `gh variable set`, as above | ./with-secrets |
-| github.deploy-settings | the five names the server's deploy job reads are set on the repository or its server environment | each the secrets block names, set from Bitwarden | ./with-secrets |
+| github.deploy-settings | the five names the server's deploy job reads are set on the repository or its server environment | each the bitwarden block's to_github names, set from Bitwarden | ./with-secrets |
 | k8s.secret | the Secret has its keys, each value of a known shape having it; over the deploy channel, its key names alone | a Secret manifest from the values of the needs that fill it, on kubectl's standard input, then a restart of each Deployment in the cluster whose pods read it | kubectl that writes |
 
 The write token is asked for by pubsec's `sustenaut.walk` hook, `bitwarden =
 "pubsec.walk:prepare"`: before a walk fulfils a need that wants one, at a
 terminal, pubrules calls it, and it asks once in the process, at a hidden prompt,
 for a Bitwarden access token with write access to the project ./with-secrets
-read (`PUBRULES_SECRETS_PROJECT`, else `with-secrets.json`'s). The writer it gives
+read (`PUBRULES_SECRETS_PROJECT`, else the `bitwarden` block's). The writer it gives
 the walk keeps the token in the process only, finds the secret to update by name
 among the identifiers, and writes the value from memory with the SDK. Without a
 terminal, the token is read from the file `PUBSEC_WRITE_TOKEN_FILE` names (the

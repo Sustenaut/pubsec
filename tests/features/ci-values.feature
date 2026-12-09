@@ -1,5 +1,5 @@
 Feature: pubsec ci-values sends a workflow's values to its GitHub environment
-  One secret holds the values with-secrets.json's ci_values names, so the
+  One secret holds the values the bitwarden block's ci_values names, so the
   workflow needs no Bitwarden token: pubsec run reads them from it. They go
   only to an environment whose branches are limited, and no value is ever
   printed or on a command line.

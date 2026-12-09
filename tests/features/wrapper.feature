@@ -1,5 +1,5 @@
 Feature: pubsec run runs one command with the repository's secrets in its environment
-  What ./with-secrets runs: the Bitwarden project with-secrets.json names is
+  What ./with-secrets runs: the Bitwarden project pubrules.json's bitwarden block names is
   read with bws and a read-only token, from BWS_ACCESS_TOKEN or the
   repository's .env, and each secret reaches the command, and only it, under
   its name, or Terraform's as TF_VAR_. Nothing is written to disk.
@@ -107,19 +107,44 @@ Feature: pubsec run runs one command with the repository's secrets in its enviro
     Then the exit code is 2
     And stderr mentions "usage: pubsec run"
 
-  Scenario: Without with-secrets.json it says what the file is for
+  Scenario: Without a bitwarden block it says what the block is for
     Given a service whose Terraform declares "hcloud_token"
     And Bitwarden holds "HCLOUD_TOKEN" as "h1" and "restic-password" as "r1" in the project "infra"
-    And the repository has no "with-secrets.json"
+    And its pubrules.json has no bitwarden block
     When the command runs through "pubsec run" with the token "tok"
     Then it fails
-    And stderr mentions "it names the Bitwarden project to read"
+    And stderr mentions "has no bitwarden block: it names the Bitwarden project to read"
     And the command did not run
+
+  Scenario: A with-secrets.json is not read: the block is the only place
+    Given a service whose Terraform declares "hcloud_token"
+    And Bitwarden holds "HCLOUD_TOKEN" as "h1" and "restic-password" as "r1" in the project "infra"
+    And its pubrules.json has no bitwarden block
+    And a file "with-secrets.json" holding "{"project": "infra"}"
+    When the command runs through "pubsec run" with the token "tok"
+    Then it fails
+    And stderr mentions "has no bitwarden block"
+    And the command did not run
+
+  Scenario Outline: A block of another version, or not a block, is refused
+    Given a service whose Terraform declares "hcloud_token"
+    And Bitwarden holds "HCLOUD_TOKEN" as "h1" and "restic-password" as "r1" in the project "infra"
+    And its pubrules.json's bitwarden is <block>
+    When the command runs through "pubsec run" with the token "tok"
+    Then it fails
+    And stderr mentions "<why>"
+    And the command did not run
+
+    Examples:
+      | block                                | why                                       |
+      | {"version": 2, "project": "infra"}   | which this pubsec reads; it has 2         |
+      | {"project": "infra"}                 | which this pubsec reads; it has null      |
+      | "infra"                              | bitwarden is not an object                |
 
   Scenario: A Terraform mode it doesn't know stops before running anything
     Given a service whose Terraform declares "hcloud_token"
     And Bitwarden holds "HCLOUD_TOKEN" as "h1" and "restic-password" as "r1" in the project "infra"
-    And a file "with-secrets.json" holding "{"project": "infra", "terraform": {"secrets": "maps"}}"
+    And its pubrules.json's bitwarden is {"version": 1, "project": "infra", "terraform": {"secrets": "maps"}}
     When the command runs through "pubsec run" with the token "tok"
     Then it fails
     And stderr mentions "terraform.secrets is "declared" or "map", not "maps""

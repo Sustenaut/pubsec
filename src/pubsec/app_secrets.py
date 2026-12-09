@@ -1,7 +1,8 @@
 """`pubsec app-secrets`: send what this repository's pubrules.json names to it.
 
-A repository names the values, so pubsec names nothing of anyone's. `github_app`
-is one GitHub App's values, or a list of apps; `secrets` is any others:
+A repository names the values in its bitwarden block (config.py), so pubsec
+names nothing of anyone's. `github_app` is one GitHub App's values, or a list
+of apps; `to_github` is any others:
 
     "github_app": {
       "id":              {"from": "some-app-id", "to": "SOME_APP_ID"},
@@ -9,7 +10,7 @@ is one GitHub App's values, or a list of apps; `secrets` is any others:
       "key":             {"from": "some-app-key", "to": "SOME_APP_KEY"},
       "client_id":       {"from": "some-app-client-id", "to": "SOME_APP_CLIENT_ID"}
     },
-    "secrets": [
+    "to_github": [
       {"from": "some-token", "to": "SOME_TOKEN", "kind": "secret"},
       {"from": "some-user", "to": "SOME_USER", "kind": "variable"},
       {"from": "some-deploy-key", "to": "SOME_DEPLOY_KEY", "kind": "secret", "environment": "some-env"}
@@ -40,7 +41,7 @@ import sys
 from typing import Any
 
 BLOCK = "github_app"
-OTHERS = "secrets"
+OTHERS = "to_github"
 KINDS = {"secret", "variable"}
 # Each app value: how it goes to GitHub, and what its value looks like. The
 # three are required; client_id, which actions/create-github-app-token takes
@@ -111,7 +112,7 @@ def other_problems(entries: Any) -> list[str]:
 
 
 def plan(config: dict) -> list[dict]:
-    """Everything the config names: from, to, kind, and what its value must look like."""
+    """Everything the bitwarden block names: from, to, kind, and what its value must look like."""
     block = config.get(BLOCK, [])
     apps = block if isinstance(block, list) else [block]
     out = [{"from": app[slot]["from"], "to": app[slot]["to"], "kind": kind, "check": slot}
@@ -171,14 +172,14 @@ def origin() -> str:
 
 def run(config: dict, check: bool) -> int:
     if BLOCK not in config and OTHERS not in config:
-        print(f"pubsec app-secrets: pubrules.json has no {BLOCK} block or {OTHERS} list")
+        print(f"pubsec app-secrets: pubrules.json's bitwarden block has no {BLOCK} or {OTHERS}")
         return 1
     if bad := config_problems(config):
-        print(f"pubsec app-secrets: pubrules.json: {'; '.join(bad)}")
+        print(f"pubsec app-secrets: pubrules.json's bitwarden block: {'; '.join(bad)}")
         return 1
     items = plan(config)
     if not items:
-        print(f"pubsec app-secrets: pubrules.json's {OTHERS} list is empty")
+        print(f"pubsec app-secrets: pubrules.json's bitwarden.{OTHERS} list is empty")
         return 1
     failed = False
     values = {}

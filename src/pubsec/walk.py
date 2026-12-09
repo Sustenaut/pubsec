@@ -5,7 +5,7 @@ requires a write token and a terminal is there, pubrules calls `prepare(ctx,
 plan, terminal)` of each package that offers the hook. This one asks for a
 Bitwarden access token with write access at a hidden prompt, once in the
 process, finds the project (PUBRULES_SECRETS_PROJECT, which ./with-secrets
-sets, else with-secrets.json's), and gives the walk a writer, which keeps
+sets, else pubrules.json's bitwarden block's), and gives the walk a writer, which keeps
 the token in this process only: Bitwarden's SDK takes each value in memory.
 
 Without a terminal, as the convergence engine's Fulfil runs it, the token is
@@ -17,10 +17,11 @@ is asked for and nothing is written to Bitwarden.
 from __future__ import annotations
 
 import getpass
-import json
 import sys
 from pathlib import Path
 from typing import Any
+
+from . import config
 
 # One token a process: every unit of a walk shares the writer.
 _writers: dict[str, Any] = {}
@@ -66,14 +67,11 @@ def token_file(path: str) -> str:
 
 
 def project_of(root: Path, env: Any) -> str | None:
-    """The Bitwarden project the walk writes to: the one ./with-secrets read, else with-secrets.json's."""
+    """The Bitwarden project the walk writes to: the one ./with-secrets read, else the one
+    pubrules.json's bitwarden block names."""
     if env.get("PUBRULES_SECRETS_PROJECT"):
         return env["PUBRULES_SECRETS_PROJECT"]
-    try:
-        project = json.loads((Path(root) / "with-secrets.json").read_text(encoding="utf-8")).get("project")
-    except (OSError, ValueError, AttributeError):
-        return None
-    return project if isinstance(project, str) and project else None
+    return config.project(Path(root))
 
 
 def prepare(ctx: Any, plan: Any, terminal: bool) -> str | None:
@@ -87,7 +85,7 @@ def prepare(ctx: Any, plan: Any, terminal: bool) -> str | None:
     project = project_of(ctx.root, ctx.env)
     if project is None:
         return ("pubsec: no Bitwarden project to write to: run the walk through ./with-secrets, "
-                "or where with-secrets.json names one")
+                "or where pubrules.json's bitwarden block names one")
     if project not in _writers:
         token = (token_file(from_file) if from_file else
                  ask_hidden(f"Bitwarden access token with write access to {project} (hidden, and not kept): "))

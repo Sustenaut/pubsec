@@ -1,5 +1,5 @@
 Feature: pubsec app-secrets sends what this repository names to it
-  The repository's pubrules.json names them, so pubsec names nothing of anyone's.
+  The repository's pubrules.json names them, in its bitwarden block, so pubsec names nothing of anyone's.
   It checks them all, and writes none unless all pass. It never prints a value,
   and never puts one on a command line.
 
@@ -93,7 +93,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     And no value is printed or on a command line
 
   Scenario: A value can go in an environment, and the same name can be in two
-    Given a clone of "example-org/thing" whose secrets list has "PLAIN_TOKEN" in the environment "server", and in the repository
+    Given a clone of "example-org/thing" whose to_github list has "PLAIN_TOKEN" in the environment "server", and in the repository
     And Bitwarden has all those values
     When I run "pubsec app-secrets"
     Then it succeeds
@@ -102,7 +102,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     And it prints "sent     secret PLAIN_TOKEN in example-org/thing, environment server"
 
   Scenario: A failure says which environment
-    Given a clone of "example-org/thing" whose secrets list has "PLAIN_TOKEN" in the environment "server", and in the repository
+    Given a clone of "example-org/thing" whose to_github list has "PLAIN_TOKEN" in the environment "server", and in the repository
     And Bitwarden has all those values
     And gh refuses "PLAIN_TOKEN"
     When I run "pubsec app-secrets"
@@ -132,8 +132,8 @@ Feature: pubsec app-secrets sends what this repository names to it
       | plain-token | missing | MISSING  plain-token         |
       | plain-user  | empty   | BAD      plain-user is empty |
 
-  Scenario Outline: A wrong secrets list is refused
-    Given a file "pubrules.json" holding "{"kind": "utility", "secrets": <list>}"
+  Scenario Outline: A wrong to_github list is refused
+    Given a file "pubrules.json" holding "{"kind": "utility", "bitwarden": {"version": 1, "to_github": <list>}}"
     When I run "pubsec app-secrets"
     Then the exit code is 1
     And it prints "<message>"
@@ -154,14 +154,14 @@ Feature: pubsec app-secrets sends what this repository names to it
       | [{"from": 1, "to": 2, "kind": "secret"}]                | 2's "from" is not         |
       | [{"from": "a", "to": "A", "kind": "secret"}, {"from": "b", "to": "A", "kind": "secret"}] | two of them have the same |
 
-  Scenario: An empty secrets list has nothing to send
-    Given a file "pubrules.json" holding "{"kind": "utility", "secrets": []}"
+  Scenario: An empty to_github list has nothing to send
+    Given a file "pubrules.json" holding "{"kind": "utility", "bitwarden": {"version": 1, "to_github": []}}"
     When I run "pubsec app-secrets"
     Then the exit code is 1
-    And it prints "secrets list is empty"
+    And it prints "bitwarden.to_github list is empty"
 
   Scenario: An empty list of apps is refused
-    Given a file "pubrules.json" holding "{"kind": "utility", "github_app": []}"
+    Given a file "pubrules.json" holding "{"kind": "utility", "bitwarden": {"version": 1, "github_app": []}}"
     When I run "pubsec app-secrets"
     Then the exit code is 1
     And it prints "it lists no apps"
@@ -170,10 +170,16 @@ Feature: pubsec app-secrets sends what this repository names to it
     Given a file "pubrules.json" holding "{"kind": "utility"}"
     When I run "pubsec app-secrets"
     Then the exit code is 1
-    And it prints "pubrules.json has no github_app block or secrets list"
+    And it prints "pubrules.json's bitwarden block has no github_app or to_github"
+
+  Scenario: A github_app or secrets list outside the bitwarden block is not read
+    Given a file "pubrules.json" holding "{"kind": "utility", "github_app": {"id": {"from": "a", "to": "A"}}, "secrets": []}"
+    When I run "pubsec app-secrets"
+    Then the exit code is 1
+    And it prints "pubrules.json's bitwarden block has no github_app or to_github"
 
   Scenario Outline: A bad block is refused
-    Given a file "pubrules.json" holding "{"kind": "utility", "github_app": <block>}"
+    Given a file "pubrules.json" holding "{"kind": "utility", "bitwarden": {"version": 1, "github_app": <block>}}"
     When I run "pubsec app-secrets"
     Then the exit code is 1
     And it prints "<message>"

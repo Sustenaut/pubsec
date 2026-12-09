@@ -1,7 +1,7 @@
 """`pubsec ci-values`: the Bitwarden values one GitHub environment's workflow
 runs with, sent there as one secret, so that workflow needs no Bitwarden token.
 
-with-secrets.json names them, and the environment:
+pubrules.json's bitwarden block names them, and the environment:
 
     "ci_values": {"environment": "terraform", "names": ["some-token", "other-token"]}
 

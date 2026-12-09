@@ -170,7 +170,7 @@ Feature: No secret value is ever shown
     And a terminal that must not be asked
     And the walk names no Bitwarden project
     When the hook prepares a unit with a terminal
-    Then the result's "said" is "["pubsec: no Bitwarden project to write to: run the walk through ./with-secrets, or where with-secrets.json names one"]"
+    Then the result's "said" is "["pubsec: no Bitwarden project to write to: run the walk through ./with-secrets, or where pubrules.json's bitwarden block names one"]"
     And the result's "units with a writer" is "0"
 
   Scenario: Without a terminal the token comes from the file alone

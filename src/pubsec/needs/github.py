@@ -3,7 +3,7 @@ repository on GitHub holds, through the API (`ctx.gh`). A secret is checked by n
 variable's value is compared only with the one Bitwarden gives it, run
 through ./with-secrets, and never shown.
 
-A fulfil sets what the secrets and github_app blocks name, as
+A fulfil sets what the bitwarden block's to_github and github_app name, as
 `pubsec app-secrets` does (ctx.send, the value on gh's standard
 input), from the environment ./with-secrets gives. A variable pubrules.json's
 variables block declares is the state file's, so its fulfil only proposes.
@@ -52,11 +52,16 @@ def github_name(need: Any) -> str:
 
 
 def entries(ctx: Any) -> list[dict[str, Any]]:
-    """What the secrets and github_app blocks send, as app_secrets plans it."""
+    """What the bitwarden block's to_github and github_app send, as app_secrets plans it."""
     from ..app_secrets import BLOCK, OTHERS, config_problems, plan  # noqa: PLC0415
-    if (BLOCK not in ctx.config and OTHERS not in ctx.config) or config_problems(ctx.config):
+    from ..config import Unreadable, of  # noqa: PLC0415
+    try:
+        block = of(ctx.config)
+    except Unreadable:
         return []
-    return plan(ctx.config)
+    if (BLOCK not in block and OTHERS not in block) or config_problems(block):
+        return []
+    return plan(block)
 
 
 def send(ctx: Any, kind: str, name: str, source: str, environment: str | None) -> Result:
@@ -113,7 +118,7 @@ class GitHubSecret(Base):
 
 
 class GitHubVariable(GitHubSecret):
-    """A variable the secrets or github_app blocks fill from Bitwarden (auto),
+    """A variable the bitwarden block's to_github or github_app fill from Bitwarden (auto),
     or one the variables block declares, whose value is the state file's (propose)."""
     type = "github.variable"
     grade = "auto"
@@ -223,7 +228,7 @@ class DeploySettings(Base):
         return [name for name, kind in DEPLOY_SETTINGS.items() if (kind, name) not in held], None
 
     def action(self, need: Any, ctx: Any) -> str:
-        return "gh secret set and gh variable set the deploy settings the secrets block names"
+        return "gh secret set and gh variable set the deploy settings the bitwarden block's to_github names"
 
     def check(self, need: Any, ctx: Any) -> Result:
         if not ctx.slug:
@@ -236,7 +241,7 @@ class DeploySettings(Base):
             named = {e["to"] for e in entries(ctx)}
             return Result("missing", f"{', '.join(missing)} {'is' if len(missing) == 1 else 'are'} set neither "
                                      f"in {ctx.slug} nor its {env} environment",
-                          fix="name them in pubrules.json's secrets block, then ./with-secrets ./pubsec app-secrets",
+                          fix="name them in pubrules.json's bitwarden.to_github, then ./with-secrets ./pubsec app-secrets",
                           fixable=all(m in named for m in missing))
         return Result("ready", f"the {len(DEPLOY_SETTINGS)} deploy settings are set in {ctx.slug} or its {env} "
                                "environment")
@@ -249,8 +254,8 @@ class DeploySettings(Base):
         for name in missing:
             entry = sent.get(name)
             if entry is None:
-                return Result("missing", f"the secrets block does not name {name}",
-                              fix="name it in pubrules.json's secrets block")
+                return Result("missing", f"bitwarden.to_github does not name {name}",
+                              fix="name it in pubrules.json's bitwarden.to_github")
             made = send(ctx, entry["kind"], name, entry["from"], entry.get("environment"))
             if made.state != "ready":
                 return made

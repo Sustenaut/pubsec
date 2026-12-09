@@ -14,7 +14,7 @@ import os
 import sys
 
 import pytest
-from conftest import without_terminal
+from conftest import bitwarden_block, without_terminal
 from fake_reads import METHODS, READS, REFUSED_LIST
 from pytest_bdd import given, parsers, scenarios, then, when
 
@@ -122,7 +122,7 @@ def fakes(tmp_path, env):
 
 @given("a service account with another key")
 def account(repo, fakes):
-    (repo / "with-secrets.json").write_text(json.dumps({"project": "the-project"}))
+    bitwarden_block(repo, lambda _: {"project": "the-project"})
 
 
 @given(parsers.parse('the project already has the secret "{name}"'))

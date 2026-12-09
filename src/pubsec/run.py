@@ -5,8 +5,8 @@
 
 What the managed ./with-secrets does: pubrules writes it as one line,
 `exec ./pubsec run --cwd "$PWD" -- "$@"`. The repository's settings are its
-with-secrets.json, in the directory pubsec runs in (./pubsec runs it in the
-repository's root). The command runs there too, or in --cwd.
+pubrules.json's `bitwarden` block (config.py), in the directory pubsec runs in
+(./pubsec runs it in the repository's root). The command runs there too, or in --cwd.
 
 The secrets are read from a Bitwarden Secrets Manager project with the bws
 CLI, using a read-only machine account's access token: BWS_ACCESS_TOKEN if set,
@@ -14,7 +14,7 @@ else the line BWS_ACCESS_TOKEN=... in the repository's .env, which git must
 ignore, else one typed at the terminal for this run, which the command does not get. They exist only in the command's process and what it starts: nothing is
 written to disk, and the calling shell never holds them.
 
-with-secrets.json's settings (project, terraform.dir, terraform.secrets
+The block's settings (project, terraform.dir, terraform.secrets
 "declared" or "map" with terraform.names_from, also and aliases) are in pubsec's
 README, "Services: ./with-secrets". Every secret not sent some other way is
 exported under its name in upper case, with "-" as "_", and
@@ -23,7 +23,7 @@ PUBRULES_SECRETS_PROJECT names the project they came from.
 `also` takes named values from a second project: see `named`.
 
 Where PUBSEC_VALUES is set, as in a workflow whose environment `pubsec
-ci-values` sent it to, the values with-secrets.json's ci_values names come from
+ci-values` sent it to, the values the block's ci_values names come from
 it instead: no token, no bws, and no PUBRULES_SECRETS_PROJECT.
 """
 
@@ -38,7 +38,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-CONFIG = "with-secrets.json"
+from . import config
+
+CONFIG = config.WHERE
 USAGE = "usage: pubsec run [--cwd DIR] -- COMMAND [ARGS...]"
 NAME = re.compile(r"[A-Z][A-Z0-9_]*")
 UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz-", "ABCDEFGHIJKLMNOPQRSTUVWXYZ_")
@@ -61,42 +63,45 @@ def _raw(value: object) -> str:
     return text.rstrip("\n")
 
 
+def _block(root: Path) -> dict:
+    """The bitwarden block, which must be there and name a project."""
+    try:
+        data = config.block(root)
+    except config.Unreadable as error:
+        raise Stop(str(error)) from None
+    if not data:
+        raise Stop(f"{root / config.FILE} has no {config.BLOCK} block: it names the Bitwarden project to read "
+                   "(see pubsec's README, \"Services: ./with-secrets\").")
+    return data
+
+
 def settings(root: Path) -> tuple[str, str, str, str, dict[str, str]]:
     """The project, Terraform's directory, mode and names file, and the aliases, checked."""
-    config = root / CONFIG
-    if not config.is_file():
-        raise Stop(f"No {config}: it names the Bitwarden project to read (see pubsec's README, "
-                   "\"Services: ./with-secrets\").")
-    try:
-        data = json.loads(config.read_text(encoding="utf-8"))
-    except ValueError:
-        raise Stop(f"{config} is not JSON.") from None
-    if not isinstance(data, dict):
-        raise Stop(f"{config} is not a JSON object.")
+    data = _block(root)
     terraform = data.get("terraform") or {}
     if not isinstance(terraform, dict):
-        raise Stop(f"{config}: terraform is not an object.")
+        raise Stop(f"{CONFIG}: terraform is not an object.")
     project = _raw(data.get("project") or "")
     tf_dir = _raw(terraform.get("dir") or "")
     tf_mode = _raw(terraform.get("secrets") or "")
     names_from = _raw(terraform.get("names_from") or "")
     if not project:
-        raise Stop(f"{config} names no project.")
+        raise Stop(f"{CONFIG} names no project.")
     if tf_mode == "map":
         if not names_from or not (root / names_from).is_file():
-            raise Stop(f'{config}: terraform.secrets "map" needs terraform.names_from, a file listing the names.')
+            raise Stop(f'{CONFIG}: terraform.secrets "map" needs terraform.names_from, a file listing the names.')
     elif tf_mode not in ("", "declared"):
-        raise Stop(f'{config}: terraform.secrets is "declared" or "map", not "{tf_mode}".')
+        raise Stop(f'{CONFIG}: terraform.secrets is "declared" or "map", not "{tf_mode}".')
 
     files = data.get("aliases") or []
     if not isinstance(files, list):
-        raise Stop(f"{config}: aliases is a list of files.")
+        raise Stop(f"{CONFIG}: aliases is a list of files.")
     aliases: dict[str, str] = {}
     for file in files:
         if not file:
             continue
         if not (root / file).is_file():
-            raise Stop(f"{config}: the aliases file {file} does not exist.")
+            raise Stop(f"{CONFIG}: the aliases file {file} does not exist.")
         try:
             more = json.loads((root / file).read_text(encoding="utf-8")).get("aliases") or {}
             if not isinstance(more, dict):
@@ -193,8 +198,8 @@ def from_bitwarden(root: Path) -> tuple[dict[str, str], list[dict]]:
 
 
 def also_settings(root: Path) -> tuple[str, list[str]] | None:
-    """with-secrets.json's `also`: another project, and the names taken from it; None when it has none."""
-    given = json.loads((root / CONFIG).read_text(encoding="utf-8")).get("also")  # settings read it as JSON already
+    """The block's `also`: another project, and the names taken from it; None when it has none."""
+    given = _block(root).get("also")
     if given is None:
         return None
     shape = f'{CONFIG}: also is {{"project": "...", "names": ["..."]}}'
@@ -218,11 +223,11 @@ def named(env: dict[str, str], projects: list[dict], project: str, names: list[s
     found = visible(projects, project)
     if found is None:
         env = {**env, "BWS_ACCESS_TOKEN": typed(project, f"the token in use can't see the project {project}, which "
-                                                          f"{CONFIG}'s also names, and there is no terminal to ask for one "
+                                                          f"also in {CONFIG} names, and there is no terminal to ask for one "
                                                           "that can.")}
         found = visible(bitwarden_projects(env), project)
         if found is None:
-            raise Stop(f"That token's machine account can't see the project {project}, which {CONFIG}'s also names.")
+            raise Stop(f"That token's machine account can't see the project {project}, which also in {CONFIG} names.")
     if (why := bitwarden.ensure()) is not None:
         raise Stop(why)
     try:
@@ -230,7 +235,7 @@ def named(env: dict[str, str], projects: list[dict], project: str, names: list[s
     except bitwarden.WriteFailed as error:
         raise Stop(f"Bitwarden refused to list {project}: {error}") from None
     if missing := [n for n in names if n not in ids]:
-        raise Stop(f"not in {project}: {', '.join(missing)}, which {CONFIG}'s also names.")
+        raise Stop(f"not in {project}: {', '.join(missing)}, which also in {CONFIG} names.")
     if twice := [n for n in names if len(ids[n]) > 1]:
         raise Stop(f"more than one secret of {project} is named {', '.join(twice)}.")
     return [secret(env, project, n, ids[n][0]) for n in names]
@@ -265,9 +270,9 @@ def typed(project: str, otherwise: str) -> str:
 
 
 def ci_settings(root: Path) -> tuple[str, list[str]] | None:
-    """with-secrets.json's ci_values: the environment and the names; None when it has none."""
-    settings(root)  # the file's own problems first
-    given = json.loads((root / CONFIG).read_text(encoding="utf-8")).get("ci_values")
+    """The block's ci_values: the environment and the names; None when it has none."""
+    settings(root)  # the block's own problems first
+    given = _block(root).get("ci_values")
     if given is None:
         return None
     shape = f'{CONFIG}: ci_values is {{"environment": "...", "names": ["..."]}}'
