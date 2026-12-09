@@ -36,13 +36,14 @@ from urllib.parse import quote
 from .app_secrets import origin, send
 from .run import CONFIG, VALUES, Stop, ci_settings, from_bitwarden, revision
 
+API_PATH = re.compile(r"repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[A-Za-z0-9_.%-]+)*(\?per_page=100)?")
 LIMIT = 48 * 1024  # GitHub's, for one secret
 
 
 def gh(path: str) -> tuple[object | None, str]:
     """What the GitHub API answers for path; None, and what gh said, when it refuses."""
-    if not path.startswith("repos/"):
-        return None, f"refused to ask gh for {path!r}: not a repos/ path"
+    if not API_PATH.fullmatch(path):
+        return None, f"refused to ask gh for {path!r}: not a repository path"
     done = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=False)
     if done.returncode != 0:
         return None, done.stderr.strip() or f"gh exited {done.returncode}"

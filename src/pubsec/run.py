@@ -43,6 +43,7 @@ from . import config
 CONFIG = config.WHERE
 USAGE = "usage: pubsec run [--cwd DIR] -- COMMAND [ARGS...]"
 NAME = re.compile(r"[A-Z][A-Z0-9_]*")
+ENV_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")  # any environment variable's, inherited ones too
 UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz-", "ABCDEFGHIJKLMNOPQRSTUVWXYZ_")
 TOKEN_LINE = re.compile(r"(export\s+)?BWS_ACCESS_TOKEN\s*=\s*(?P<value>.*)")
 VARIABLE = re.compile(r'variable "([a-z0-9_]+)".*')
@@ -392,7 +393,8 @@ def main(argv: list[str], root: Path | None = None) -> int:
             print(f"pubsec run: --cwd {cwd}: {error.strerror}", file=sys.stderr)
             return 1
     try:
-        os.execvpe(command[0], command, env)
+        # Every name was checked where it was read; checked again where it becomes the command's.
+        os.execvpe(command[0], command, {k: v for k, v in env.items() if ENV_NAME.fullmatch(k)})
     except FileNotFoundError:
         print(f"pubsec run: {command[0]}: not found", file=sys.stderr)
         return 127
