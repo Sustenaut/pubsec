@@ -193,7 +193,7 @@ def no_project(world):
 
 @given("its pubrules.json's bitwarden block is of version 2")
 def block_of_version_2(world):
-    world.config["bitwarden"]["version"] = 2
+    world.config["bitwarden"] = {**world.config.get("bitwarden", {}), "version": 2}
     world.save()
 
 
