@@ -82,7 +82,10 @@ def prepare(ctx: Any, plan: Any, terminal: bool) -> str | None:
     from_file = None if terminal else ctx.env.get("PUBSEC_WRITE_TOKEN_FILE")
     if not terminal and not from_file:
         return None
-    project = project_of(ctx.root, ctx.env)
+    try:
+        project = project_of(ctx.root, ctx.env)
+    except config.Unreadable as error:
+        return f"pubsec: {error}"
     if project is None:
         return ("pubsec: no Bitwarden project to write to: run the walk through ./with-secrets, "
                 "or where pubrules.json's bitwarden block names one")

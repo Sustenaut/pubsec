@@ -1,5 +1,5 @@
 """`pubsec org-secrets`: set an organization's Actions secrets and variables
-from what pubrules.json names, visible to the repositories it lists.
+from what pubrules.json's bitwarden block names, visible to the repositories it lists.
 
 `org_secrets` is one app's values for one organization, or a list of them. Its
 `app` takes the github_app block's slots, any of them, and checks their values
@@ -379,10 +379,11 @@ def values(items: list[Item]) -> dict[str, str] | None:
 
 
 def sync(config: dict, check: bool) -> int:
+    """`config` is the bitwarden block (config.py), which holds org_secrets."""
     if BLOCK not in config:
-        raise Stop(f"pubrules.json has no {BLOCK} block")
+        raise Stop(f"pubrules.json's bitwarden block has no {BLOCK}")
     if bad := problems(config[BLOCK]):
-        raise Stop(f"pubrules.json: {BLOCK}: {'; '.join(bad)}")
+        raise Stop(f"pubrules.json's bitwarden block: {BLOCK}: {'; '.join(bad)}")
     items = plan(config[BLOCK])
     if (given := values(items)) is None:
         return 1

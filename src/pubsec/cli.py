@@ -153,7 +153,12 @@ def main(argv: list[str] | None = None) -> int:
         return ci_values(root, args.check)
     if args.command == "org-secrets":
         from .org_secrets import run as org_secrets  # noqa: PLC0415
-        return org_secrets(read_config(root), args.check)
+        from .config import Unreadable, of  # noqa: PLC0415
+        try:
+            block = of(read_config(root))
+        except Unreadable as error:
+            sys.exit(f"pubsec: {error}")
+        return org_secrets(block, args.check)
     if args.command == "github-app":
         from .github_app import run as github_app  # noqa: PLC0415
         return github_app(confined(args.manifest, "the manifest"), args.replace, args.dry_run)

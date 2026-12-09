@@ -39,13 +39,14 @@ project ids, never a value.
   "signing_keys": [{"path": "corpus/.publet/signing.key",
                     "project": {"id": "PROJECT-UUID", "name": "Pub"}, "name": "pub-signing-key-example"}],
   "github_app": {"id": {"from": "some-app-id", "to": "SOME_APP_ID"}, "...": "..."},
-  "to_github": [{"from": "some-token", "to": "SOME_TOKEN", "kind": "secret"}]
+  "to_github": [{"from": "some-token", "to": "SOME_TOKEN", "kind": "secret"}],
+  "org_secrets": {"org": "some-org", "repositories": ["some-repo"], "app": {"...": "..."}}
 }
 ```
 
 This pubsec reads version 1 and refuses another. Each part is described below.
-A `with-secrets.json`, or a `signing_keys`, `github_app` or `secrets` outside
-the block, is not read: pubrules's transformer moves them in.
+A `with-secrets.json`, or a `signing_keys`, `github_app`, `secrets` or
+`org_secrets` outside the block, is not read: pubrules's transformer moves them in.
 
 ## Services: `./with-secrets`
 
@@ -187,8 +188,8 @@ was sent; which names it holds cannot be read back.
 
 An app that several repositories share, such as one that reads data across
 the organization, is set once on the organization instead of in each
-repository. The `org_secrets` block in the `pubrules.json` that holds the
-organization's apps names its values, by the same slots as `github_app` (any of
+repository. `org_secrets`, in the `bitwarden` block of the `pubrules.json` that holds the
+organization's apps, names its values, by the same slots as `github_app` (any of
 `id`, `installation_id`, `key` and `client_id`), the organization, and the
 repositories that may read them. It may be a list of such blocks, one per app:
 

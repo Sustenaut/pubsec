@@ -140,12 +140,12 @@ def _writes(gh):
 
 @given("a pubrules.json whose org_secrets block names an app's client id and key for pubpr")
 def config(repo, gh):
-    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "org_secrets": BLOCK}))
+    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "bitwarden": {"version": 1, "org_secrets": BLOCK}}))
 
 
 @given(parsers.parse("a pubrules.json whose org_secrets block reads {text}"))
 def config_text(repo, gh, text):
-    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "org_secrets": json.loads(text)}))
+    (repo / "pubrules.json").write_text(json.dumps({"kind": "utility", "bitwarden": {"version": 1, "org_secrets": json.loads(text)}}))
 
 
 @given("Bitwarden has both values")

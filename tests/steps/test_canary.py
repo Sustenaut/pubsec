@@ -191,6 +191,12 @@ def no_project(world):
     world.env.pop("PUBRULES_SECRETS_PROJECT")
 
 
+@given("its pubrules.json's bitwarden block is of version 2")
+def block_of_version_2(world):
+    world.config["bitwarden"]["version"] = 2
+    world.save()
+
+
 @given("a write token file holding the write token, and the token in the environment too")
 def token_file(world, tmp_path):
     token = tmp_path / "write-token"
