@@ -126,7 +126,7 @@ Feature: pubsec run runs one command with the repository's secrets in its enviro
     And stderr mentions "has no bitwarden block"
     And the command did not run
 
-  Scenario Outline: A block of another version, or not a block, is refused
+  Scenario Outline: A block of another version, not a block, or one missing its parts is refused
     Given a service whose Terraform declares "hcloud_token"
     And Bitwarden holds "HCLOUD_TOKEN" as "h1" and "restic-password" as "r1" in the project "infra"
     And its pubrules.json's bitwarden is <block>
@@ -140,6 +140,11 @@ Feature: pubsec run runs one command with the repository's secrets in its enviro
       | {"version": 2, "project": "infra"}   | which this pubsec reads; it has 2         |
       | {"project": "infra"}                 | which this pubsec reads; it has null      |
       | "infra"                              | bitwarden is not an object                |
+      | {"version": 1}                                                         | names no project                     |
+      | {"version": 1, "project": "infra", "terraform": "infra"}               | terraform is not an object           |
+      | {"version": 1, "project": "infra", "terraform": {"secrets": "map"}}    | needs terraform.names_from           |
+      | {"version": 1, "project": "infra", "aliases": "aliases.json"}          | aliases is a list of files           |
+      | {"version": 1, "project": "infra", "aliases": ["gone.json"]}           | the aliases file gone.json does not exist |
 
   Scenario: A Terraform mode it doesn't know stops before running anything
     Given a service whose Terraform declares "hcloud_token"
