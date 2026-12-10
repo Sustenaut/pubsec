@@ -4,6 +4,7 @@
     {
       "plugin": "bitwarden.secrets",
       "paths": [
+        "pubrules.json",
         "src/pubsec/bitwarden.py",
         "src/pubsec/ci_values.py",
         "src/pubsec/github_app.py",
