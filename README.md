@@ -6,9 +6,12 @@ which only reads *about* secrets (their names, keys, lengths and declarations).
 The rule that draws the line: code that holds a secret, a write token or a key
 lives here; code that reads a declaration stays in pubrules.
 
-pubsec has no runtime dependencies. Bitwarden's SDK is installed for a run, by
-hash, by the commands that write (see "Making a service account key"), and
-`bws`, `gh` and `gcloud` are programs it runs.
+pubsec's one runtime dependency is `pubint` (integrations), which has none of
+its own: its gh client makes every call pubsec's commands make to GitHub, so
+each is recorded or replayed in tests like pubrules', pubdeploy's and
+pubfleet's. Bitwarden's SDK is installed for a run, by hash, by the commands
+that write (see "Making a service account key"), and `bws`, `gh` and `gcloud`
+are programs it runs.
 
 A repository runs its pinned pubsec as `./pubsec`, which pubrules's `sync` writes
 beside `./pubrules` wherever pubrules.json has a `bitwarden` block or a `deploy`

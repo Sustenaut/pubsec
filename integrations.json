@@ -35,6 +35,7 @@
         ".github/workflows/wheel.yml",
         "src/pubsec/app_secrets.py",
         "src/pubsec/ci_values.py",
+        "src/pubsec/github.py",
         "src/pubsec/github_app.py",
         "src/pubsec/needs/",
         "src/pubsec/org_secrets.py"
@@ -80,12 +81,6 @@
   "outside_caller": [
     {
       "path": "src/pubsec/app_secrets.py",
-      "program": "gh",
-      "until": "2026-12-31",
-      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
-    },
-    {
-      "path": "src/pubsec/app_secrets.py",
       "program": "git",
       "until": "2026-12-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
@@ -97,10 +92,10 @@
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },
     {
-      "path": "src/pubsec/ci_values.py",
-      "program": "gh",
+      "path": "src/pubsec/github.py",
+      "program": "git",
       "until": "2026-12-31",
-      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
+      "reason": "Names the repository the Caller records for from origin, as app_secrets.origin() does; moves with it"
     },
     {
       "path": "src/pubsec/github_app.py",
@@ -111,12 +106,6 @@
     {
       "path": "src/pubsec/needs/gcp.py",
       "program": "gcloud",
-      "until": "2026-12-31",
-      "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
-    },
-    {
-      "path": "src/pubsec/org_secrets.py",
-      "program": "gh",
       "until": "2026-12-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },

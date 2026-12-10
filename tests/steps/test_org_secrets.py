@@ -1,4 +1,4 @@
-"""Steps for `pubsec org-secrets`, against a fake gh: `gh api --include`
+"""Steps for `pubsec org-secrets`, against a fake gh: `gh api`
 answers from an organization kept in a JSON file, as GitHub's REST API does,
 and `gh secret set --no-store` prints a stand-in for the sealed box, which
 names the public key it was sealed to. Each call is logged with what it read
@@ -42,7 +42,8 @@ if args[:2] == ["secret", "set"]:
     sys.exit(0)
 
 def answer(status, body=None):
-    print(f"HTTP/2.0 {{status}} X\\r\\nContent-Type: application/json\\r\\n\\r\\n" + ("" if body is None else json.dumps(body)))
+    head = f"HTTP/2.0 {{status}} X\\r\\nContent-Type: application/json\\r\\n\\r\\n" if "--include" in args else ""
+    print(head + ("" if body is None else json.dumps(body)))
     if status >= 400:
         sys.stderr.write(f"gh: (HTTP {{status}})\\n")
     sys.exit(1 if status >= 400 else 0)

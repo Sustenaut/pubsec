@@ -40,6 +40,8 @@ import subprocess
 import sys
 from typing import Any
 
+from . import github
+
 BLOCK = "github_app"
 OTHERS = "to_github"
 KINDS = {"secret", "variable"}
@@ -154,16 +156,16 @@ def env_name(name: str) -> str:
 
 
 def send(kind: str, name: str, repo: str, value: str, environment: str | None = None) -> str | None:
-    """Set one secret or variable in `repo` through gh, the value on its standard
-    input; what gh said if it refused, else None."""
+    """Set one secret or variable in `repo` through gh (integrations' client), the value
+    on its standard input; what gh said if it refused, else None."""
     # The callers check these already; checked again here, where they become gh's arguments.
     if (kind not in ("secret", "variable") or not TO.fullmatch(name) or not REPO.fullmatch(repo)
             or (environment is not None and not ENVIRONMENT.fullmatch(environment))):
         return f"refused to send {kind} {name!r} to {repo!r}: not a usable name"
-    done = subprocess.run(["gh", kind, "set", name, "-R", repo,
-                           *(["--env", environment] if environment else [])],
-                          input=value, text=True, capture_output=True, check=False)
-    return done.stderr.strip() if done.returncode != 0 else None
+    try:
+        return github.set_value(kind, name, repo, value, environment)
+    except github.Unavailable as error:
+        return github.said(error)
 
 
 def origin() -> str:

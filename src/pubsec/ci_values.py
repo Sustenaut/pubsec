@@ -28,11 +28,11 @@ from __future__ import annotations
 import datetime as dt
 import json
 import re
-import subprocess
 import sys
 from pathlib import Path
 from urllib.parse import quote
 
+from . import github
 from .app_secrets import origin, send
 from .run import CONFIG, VALUES, Stop, ci_settings, from_bitwarden, revision
 
@@ -44,11 +44,10 @@ def gh(path: str) -> tuple[object | None, str]:
     """What the GitHub API answers for path; None, and what gh said, when it refuses."""
     if not API_PATH.fullmatch(path):
         return None, f"refused to ask gh for {path!r}: not a repository path"
-    done = subprocess.run(["gh", "api", path], capture_output=True, text=True, check=False)
-    if done.returncode != 0:
-        return None, done.stderr.strip() or f"gh exited {done.returncode}"
     try:
-        return json.loads(done.stdout), ""
+        return github.api("GET", path), ""
+    except github.FAILED as error:
+        return None, github.said(error)
     except ValueError:
         return None, "gh printed something other than JSON"
 
