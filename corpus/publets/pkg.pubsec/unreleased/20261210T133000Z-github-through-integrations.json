@@ -1,4 +1,0 @@
-{
-  "category": "changed",
-  "change": "app-secrets, ci-values and org-secrets make every GitHub call through integrations' gh client (pubint, now pubsec's one runtime dependency), so each call is recorded, replayed and tried again as integrations' github.repo-ops says. github-app create still calls GitHub's API itself"
-}
