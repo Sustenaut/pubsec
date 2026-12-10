@@ -24,7 +24,7 @@ import json, os, sys
 state = json.load(open(os.environ["GH_STATE"]))
 args = sys.argv[1:]
 if args[0] == "api":
-    answer = state["api"].get(args[1])
+    answer = state["api"].get(args[-1])  # gh api -X GET -H ACCEPT PATH
     if answer is None:
         sys.exit("gh: Not Found (HTTP 404)")
     print(json.dumps(answer))

@@ -11,9 +11,11 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
-# None: Bitwarden's SDK is installed per run, by hash, from bitwarden-sdk.lock,
-# by the commands that write (bitwarden.py), and bws and gcloud are programs.
-dependencies = []
+# pubint alone, which has none of its own: its gh client makes every GitHub call
+# (github.py). Bitwarden's SDK is installed per run, by hash, from
+# bitwarden-sdk.lock, by the commands that write (bitwarden.py), and bws and
+# gcloud are programs.
+dependencies = ["pubint>=0.27.0"]
 
 [project.urls]
 Repository = "https://github.com/Sustenaut/pubsec"

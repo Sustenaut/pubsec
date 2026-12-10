@@ -57,12 +57,12 @@ import itertools
 import json
 import os
 import re
-import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from . import github
 from .app_secrets import SLOTS, env_name, slot_problems, wrong_value
 from .bitwarden import scrub
 
@@ -167,33 +167,21 @@ def plan(block: Any) -> list[Item]:
 
 
 def gh_api(method: str, path: str, what: str, org: str, body: Any = None) -> Any:
-    """One call to GitHub's API through gh; its answer, or None for a 404 to a GET."""
-    argv = ["gh", "api", "--include", "-X", method, "-H", "Accept: application/vnd.github+json",
-            "-H", "X-GitHub-Api-Version: 2022-11-28", path]
-    if body is not None:
-        argv += ["--input", "-"]
-    done = subprocess.run(argv, input="" if body is None else json.dumps(body), text=True,
-                          capture_output=True, check=False)
-    head, _, rest = done.stdout.replace("\r\n", "\n").partition("\n\n")
-    status = head.split()[1] if head.startswith("HTTP/") and len(head.split()) > 1 else ""
-    if not status.isdigit():
-        said = done.stderr.strip() or f"gh exited {done.returncode}"
-        raise Stop(f"gh could not ask GitHub for {what}: {said}")
+    """One call to GitHub's API through integrations' gh client; its answer, or None for
+    a 404 to a GET."""
     try:
-        answer = json.loads(rest) if rest.strip() else None
-    except ValueError:
-        answer = None
-    code = int(status)
-    if code < 300:
-        return answer
-    if code == 404 and method == "GET":
-        return None
-    if code == 403:
-        raise Stop(f"GitHub answered {what} with 403: {NEEDS_ADMIN.format(org=org)}")
-    if code == 401:
-        raise Stop(f"GitHub answered {what} with 401: gh is not signed in (gh auth login)")
-    said = answer.get("message", "") if isinstance(answer, dict) else ""
-    raise Stop(f"GitHub answered {what} with {code} {said}".rstrip())
+        return github.api(method, path, body)
+    except github.GhRefused as error:
+        code = error.status
+        if code == 404 and method == "GET":
+            return None
+        if code == 403:
+            raise Stop(f"GitHub answered {what} with 403: {NEEDS_ADMIN.format(org=org)}") from None
+        if code == 401:
+            raise Stop(f"GitHub answered {what} with 401: gh is not signed in (gh auth login)") from None
+        raise Stop(f"GitHub answered {what} with {code or 'a refusal'}: {github.said(error)}") from None
+    except github.Unavailable as error:
+        raise Stop(f"gh could not ask GitHub for {what}: {github.said(error)}") from None
 
 
 def public_key(org: str) -> dict:
@@ -267,13 +255,11 @@ def drift(item: Item, ids: dict[str, int], value: str) -> list[str]:
 
 def sealed(item: Item, value: str) -> str:
     """The value sealed to the organization's public key by gh, which prints only that."""
-    done = subprocess.run(["gh", "secret", "set", item.name, "--org", item.org, "--no-store"],
-                          input=value, text=True, capture_output=True, check=False)
-    box = done.stdout.strip()
-    if done.returncode != 0 or not box:
-        said = scrub(done.stderr, (value,)).strip() or f"gh exited {done.returncode}"
-        raise Stop(f"gh could not seal the {item.label}: {said}")
-    return box
+    try:
+        return github.set_value("secret", item.name, None, value, org=item.org, store=False)
+    except github.FAILED as error:
+        said = scrub(github.said(error), (value,)).strip()
+        raise Stop(f"gh could not seal the {item.label}: {said}") from None
 
 
 def write_all(item: Item, value: str, key: dict | None) -> None:
