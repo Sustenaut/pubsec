@@ -17,6 +17,7 @@
   },
   "bitwarden": {
     "version": 1,
+    "project": "Sustenaut",
     "signing_keys": [
       {
         "path": "corpus/.publet/signing.key",
@@ -35,5 +36,8 @@
   },
   "wheel": {
     "pypi": true
+  },
+  "pubtest": {
+    "cassettes": true
   }
 }

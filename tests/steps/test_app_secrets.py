@@ -1,14 +1,13 @@
-"""Steps for `pubsec app-secrets`, against a fake gh that logs its arguments and
-what it read on its standard input."""
+"""Steps for `pubsec app-secrets`, against GitHub repositories integrations' steps
+declare and read back (`Given the GitHub repository "o/r" is:`), recorded and
+replayed by pubtest's harness. The scratch clone's origin names the scenario's
+repository; recording, conftest's hook points it at the test org's."""
 
 from __future__ import annotations
 
 import json
-import os
 import subprocess
-import sys
 
-import pytest
 from pytest_bdd import given, parsers, scenarios, then
 
 scenarios("app-secrets.feature")
@@ -25,41 +24,21 @@ BLOCK = {"id": {"from": "the-app-id", "to": "THE_APP_ID"},
          "installation_id": {"from": "the-app-installation-id", "to": "THE_APP_INSTALLATION_ID"},
          "key": {"from": "the-app-key", "to": "THE_APP_KEY"}}
 
-FAKE_GH = f"""#!{sys.executable}
-import json, os, sys
-read = sys.stdin.read()
-with open(os.environ["GH_LOG"], "a") as log:
-    log.write(json.dumps({{"args": sys.argv[1:], "read": read}}) + "\\n")
-if sys.argv[3] == os.environ.get("GH_REFUSE"):
-    sys.stderr.write("gh: refused\\n")
-    sys.exit(1)
-"""
-
-
-@pytest.fixture
-def log(tmp_path, env):
-    bin_dir = tmp_path / "bin"
-    bin_dir.mkdir()
-    gh = bin_dir / "gh"
-    gh.write_text(FAKE_GH)
-    gh.chmod(0o755)
-    path = tmp_path / "gh.log"
-    env["GH_LOG"] = str(path)
-    env["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
-    return path
-
-
-def _calls(log):
-    return [json.loads(line) for line in log.read_text().splitlines()] if log.exists() else []
+def _argvs(pubtest_ctx) -> list[str]:
+    """Each program run the scenario's code made, as one line: recording, what it ran;
+    replaying, the recorded runs it used."""
+    from pubtest.steps.integrations import tape  # noqa: PLC0415
+    return [" ".join(entry.get("request", {}).get("argv") or []) for entry in tape(pubtest_ctx).made()
+            if entry.get("kind") == "program"]
 
 
 @given(parsers.parse('a clone of "{slug}" whose github_app block names an app'))
-def clone(repo, log, slug):
+def clone(repo, slug):
     _clone(repo, slug, {"github_app": BLOCK})
 
 
 @given(parsers.parse('a clone of "{slug}" whose github_app block names an app and its client id'))
-def clone_client_id(repo, log, slug):
+def clone_client_id(repo, slug):
     _clone(repo, slug, {"github_app": {**BLOCK, "client_id": {"from": "the-app-client-id",
                                                               "to": "THE_APP_CLIENT_ID"}}})
 
@@ -71,21 +50,21 @@ def _clone(repo, slug, config):
 
 
 @given(parsers.parse('a clone of "{slug}" that names two apps and two other values'))
-def clone_many(repo, log, slug):
+def clone_many(repo, slug):
     _clone(repo, slug, {"github_app": [BLOCK, OTHER_APP], "to_github": [
         {"from": "plain-token", "to": "PLAIN_TOKEN", "kind": "secret"},
         {"from": "plain-user", "to": "PLAIN_USER", "kind": "variable"}]})
 
 
 @given(parsers.parse('a clone of "{slug}" whose to_github list has "{name}" in the environment "{environment}", and in the repository'))
-def clone_environment(repo, log, slug, name, environment):
+def clone_environment(repo, slug, name, environment):
     _clone(repo, slug, {"to_github": [
         {"from": "plain-token", "to": name, "kind": "secret", "environment": environment},
         {"from": "plain-user", "to": name, "kind": "secret"}]})
 
 
 @given(parsers.parse('a clone of "{slug}" that names only "{name}" as a secret'))
-def clone_one(repo, log, slug, name):
+def clone_one(repo, slug, name):
     _clone(repo, slug, {"to_github": [{"from": name, "to": "PLAIN_TOKEN", "kind": "secret"}]})
 
 
@@ -114,11 +93,6 @@ def is_what(env, name, what):
         env[variable] = "" if what == "empty" else what.strip('"')
 
 
-@given(parsers.parse('gh refuses "{name}"'))
-def refuses(env, name):
-    env["GH_REFUSE"] = name
-
-
 @given("its pubrules.json has a sound github_app block")
 def sound(repo):
     config = json.loads((repo / "pubrules.json").read_text())
@@ -126,36 +100,11 @@ def sound(repo):
     (repo / "pubrules.json").write_text(json.dumps(config))
 
 
-@then(parsers.parse('gh set the {kind} "{name}" in the environment "{environment}" of "{slug}"'))
-def gh_set_environment(log, kind, name, environment, slug):
-    call = next(c for c in _calls(log) if "--env" in c["args"])
-    assert call["args"] == [kind, "set", name, "-R", slug, "--env", environment]
-    assert call["read"] == MORE["PLAIN_TOKEN"]
-
-
-@then(parsers.parse('gh set the {kind} "{name}" in "{slug}" with no environment'))
-def gh_set_repository(log, kind, name, slug):
-    call = next(c for c in _calls(log) if "--env" not in c["args"])
-    assert call["args"] == [kind, "set", name, "-R", slug]
-    assert call["read"] == MORE["PLAIN_USER"]
-
-
-@then(parsers.parse('gh set the {kind} "{name}" in "{slug}"'))
-def gh_set(log, kind, name, slug):
-    call = next(c for c in _calls(log) if c["args"][:3] == [kind, "set", name])
-    assert call["args"][3:] == ["-R", slug]
-    assert call["read"] == {**VALUES, **MORE}[name]
-
-
-@then(parsers.parse("gh was called {count:d} times"))
-def called(log, count):
-    assert len(_calls(log)) == count
-
-
 @then("no value is printed or on a command line")
-def no_value(log, result):
+def no_value(pubtest_ctx, result):
+    runs = _argvs(pubtest_ctx)
     for value in {**VALUES, **MORE}.values():
         assert value.strip() not in result.stdout + result.stderr
         assert "TOPSECRETKEYBODY" not in result.stdout + result.stderr
-        for call in _calls(log):
-            assert value.strip() not in " ".join(call["args"])
+        for run in runs:
+            assert value.strip() not in run, run

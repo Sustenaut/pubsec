@@ -274,3 +274,27 @@ def bitwarden_block(repo: Path, how) -> None:
     config = json.loads(path.read_text()) if path.exists() else {"kind": "utility"}
     config["bitwarden"] = {**how(dict(config.get("bitwarden") or {})), "version": 1}
     path.write_text(json.dumps(config))
+
+
+def pytest_bdd_before_step(request, feature, scenario, step, step_func):
+    """Recording, the scratch clone's origin says the scenario's repository ("o/thing") as
+    the test org's, before its first When: a command reads its repository from origin, and
+    the Givens ran before the recording's names were known. Replaying, nothing changes."""
+    if step.type != "when":
+        return
+    from pubtest import names  # noqa: PLC0415
+    found = names.recorded()
+    ctx = request.getfixturevalue("pubtest_ctx")
+    if not found or ctx.directory is None:
+        return
+    config = Path(ctx.directory) / "pubrules.json"
+    if config.is_file() and not getattr(ctx, "pubsec_mapped", False):
+        # The org, repositories and org secrets' names it says, as the test org's.
+        config.write_text(names.to_real_file(config.read_text(encoding="utf-8"), found), encoding="utf-8")
+        ctx.pubsec_mapped = True
+    if not (Path(ctx.directory) / ".git").is_dir():
+        return
+    done = subprocess.run(["git", "remote", "get-url", "origin"], cwd=ctx.directory,
+                          capture_output=True, text=True, check=False)
+    if done.returncode == 0 and (real := names.to_real(done.stdout.strip(), found)) != done.stdout.strip():
+        subprocess.run(["git", "remote", "set-url", "origin", real], cwd=ctx.directory, check=True)
