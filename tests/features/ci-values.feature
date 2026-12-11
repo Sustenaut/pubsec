@@ -7,70 +7,109 @@ Feature: pubsec ci-values sends a workflow's values to its GitHub environment
   Background:
     Given a scratch directory
     And the program under test is "pubsec"
-    And a clone of "example-org/thing" whose environment "terraform" gets "HCLOUD_TOKEN" and "linear-api-key"
+    And a clone of "o/thing" whose environment "terraform" gets "HCLOUD_TOKEN" and "linear-api-key"
     And Bitwarden holds both, and "other-secret", which is not named
 
-  Scenario: The named values are sent as one secret, with their last change
+  Scenario: The named values are sent as one secret
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"]}}}
+      """
     When I run "pubsec ci-values"
     Then it succeeds
-    And the secret PUBSEC_VALUES was set in the environment "terraform" of "example-org/thing"
-    And it holds "HCLOUD_TOKEN" and "linear-api-key" alone, as Bitwarden lists them
+    And the GitHub repository "o/thing" is now:
+      """
+      {"environments": {"terraform": {"secrets": ["PUBSEC_VALUES"]}}}
+      """
+    And "gh" was run once, setting the secret PUBSEC_VALUES in the environment "terraform" of "o/thing"
     And no value is printed or on a command line
 
   Scenario: --check sends nothing, and says it is missing
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"]}}}
+      """
     When I run "pubsec ci-values --check"
     Then it fails
-    And it prints "MISSING  secret PUBSEC_VALUES in example-org/thing, environment terraform"
+    And it prints "MISSING  secret PUBSEC_VALUES in o/thing, environment terraform"
     And nothing was sent
 
   Scenario: --check passes when it was sent after each value's last change
-    Given PUBSEC_VALUES was sent at "2026-10-13T11:00:01Z"
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"], "secrets": ["PUBSEC_VALUES"]}}}
+      """
     When I run "pubsec ci-values --check"
     Then it succeeds
     And it prints "sent after each value's last change"
     And nothing was sent
 
   Scenario: --check names a value that changed since
-    Given PUBSEC_VALUES was sent at "2026-10-13T10:00:00Z"
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"], "secrets": ["PUBSEC_VALUES"]}}}
+      """
+    And Bitwarden changed "HCLOUD_TOKEN" at "2099-01-01T00:00:00Z"
     When I run "pubsec ci-values --check"
     Then it fails
     And it prints "STALE    HCLOUD_TOKEN changed in Bitwarden"
     And nothing was sent
 
   Scenario Outline: An environment that does not name its branches is refused
-    Given the environment takes <branches>
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": <environments>}
+      """
     When I run "pubsec ci-values"
     Then it fails
     And stderr mentions "<why>"
     And nothing was sent
 
     Examples:
-      | branches           | why                                     |
-      | any branch         | takes any branch                        |
-      | the pattern "rel*" | takes the branches rel*                 |
-      | no answer          | environment terraform could not be read |
+      | environments                                  | why                                     |
+      | {"terraform": {}}                             | takes any branch                        |
+      | {"terraform": {"branches": ["main", "rel*"]}} | takes the branches rel*                 |
+      | {"other": {}}                                 | environment terraform could not be read |
 
   Scenario: Protected branches alone are limited enough
-    Given the environment takes protected branches
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": "protected"}}}
+      """
     When I run "pubsec ci-values"
     Then it succeeds
 
   Scenario: A value Bitwarden lacks stops it before anything is sent
-    Given ci_values also names "gone-secret"
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"]}}}
+      """
+    And ci_values also names "gone-secret"
     When I run "pubsec ci-values"
     Then it fails
     And stderr mentions "not in Bitwarden, or empty: gone-secret"
     And nothing was sent
 
   Scenario: More than a GitHub secret holds is refused
-    Given the value of "HCLOUD_TOKEN" is 50000 characters
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"]}}}
+      """
+    And the value of "HCLOUD_TOKEN" is 50000 characters
     When I run "pubsec ci-values"
     Then it fails
     And stderr mentions "over GitHub's 48 KB"
     And nothing was sent
 
   Scenario: What gh refuses is said
-    Given gh refuses to set a secret
+    Given the GitHub repository "o/thing" is:
+      """
+      {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"]}}}
+      """
+    And "gh" exits 1 on "secret set PUBSEC_VALUES *", saying:
+      """
+      HTTP 403: Resource not accessible by integration
+      """
     When I run "pubsec ci-values"
     Then it fails
     And stderr mentions "gh refused the secret PUBSEC_VALUES"

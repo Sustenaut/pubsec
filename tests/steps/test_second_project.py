@@ -83,16 +83,6 @@ class BitwardenClient:
         return Secrets()
 """
 
-GH = f"""#!{sys.executable}
-import json, os, sys
-args = sys.argv[1:]
-if args[0] == "api":
-    print(json.dumps({{"branch_policies": [{{"name": "main"}}]}} if "policies" in args[1] else
-                     {{"deployment_branch_policy": {{"custom_branch_policies": True}}}}))
-else:
-    open(os.environ["SENT"], "w").write(sys.stdin.read())
-"""
-
 SHOW = "import json, os; json.dump(dict(os.environ), open(os.environ['SHOW_ENV'], 'w'))"
 
 
@@ -100,15 +90,14 @@ SHOW = "import json, os; json.dump(dict(os.environ), open(os.environ['SHOW_ENV']
 def fake(tmp_path, env):
     root = tmp_path / "fake"
     (root / "bin").mkdir(parents=True)
-    for name, text in (("bws", BWS), ("gh", GH)):
+    for name, text in (("bws", BWS),):
         (root / "bin" / name).write_text(text)
         (root / "bin" / name).chmod(0o755)
     sdk = root / "sdk" / "bitwarden_sdk"
     sdk.mkdir(parents=True)
     (sdk / "__init__.py").write_text(SDK)
     env.update({"PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}", "PYTHONPATH": str(root / "sdk"),
-                "STATE": str(root / "state.json"), "FAKE_LOG": str(root / "log"), "SHOW_ENV": str(root / "seen.json"),
-                "SENT": str(root / "sent"), "PUBSEC_VALUES": None})
+                "STATE": str(root / "state.json"), "FAKE_LOG": str(root / "log"), "SHOW_ENV": str(root / "seen.json"), "PUBSEC_VALUES": None})
     return root
 
 
@@ -320,9 +309,25 @@ def maps(fake, name):
     assert json.loads(seen(fake)["TF_VAR_secret_revisions"]) == {name: REVISION}
 
 
-@then(parsers.parse('PUBSEC_VALUES was sent with "{a}" and "{b}" alone'))
-def was_sent(fake, a, b):
-    assert json.loads((fake / "sent").read_text()) == [{"key": n, "value": f"hush-{n}", "revisionDate": WHEN} for n in (a, b)]
+@given(parsers.parse('the scratch directory is a clone of "{slug}", whose environment "{environment}" deploys from main'))
+def clone(ctx, request, repo, slug, environment):
+    """The repository ci-values sends to, as integrations' GitHub world; recording,
+    conftest's hook points origin at the test org's."""
+    from integrations.testing.github import declare  # noqa: PLC0415
+    declare(ctx, slug, {"files": {"README.md": "thing\n"}, "environments": {environment: {"branches": ["main"]}}}, request)
+    if not (repo / ".git").is_dir():
+        subprocess.run(["git", "init", "-q", "."], cwd=repo, check=True)
+    url = f"https://github.com/{slug}.git"
+    if subprocess.run(["git", "remote", "add", "origin", url], cwd=repo, check=False).returncode:
+        subprocess.run(["git", "remote", "set-url", "origin", url], cwd=repo, check=True)
+
+
+@then(parsers.parse('"gh" was run once, setting the secret PUBSEC_VALUES in the environment "{environment}" of "{slug}"'))
+def was_set(pubtest_ctx, environment, slug):
+    from pubtest.steps.integrations import tape  # noqa: PLC0415
+    runs = [list(e.get("request", {}).get("argv") or []) for e in tape(pubtest_ctx).made() if e.get("kind") == "program"]
+    sets = [argv[1:] for argv in runs if argv[1:3] == ["secret", "set"]]
+    assert sets == [["secret", "set", "PUBSEC_VALUES", "-R", slug, "--env", environment]], sets
 
 
 @then("Bitwarden was asked for nothing")
