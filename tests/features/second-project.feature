@@ -87,9 +87,13 @@ Feature: pubsec run takes named values from a second Bitwarden project
 
   Scenario: ci-values sends a value of the second project
     Given ci_values names "app-key" and "dns-token", for an environment limited to main
+    And the scratch directory is a clone of "o/thing", whose environment "terraform" deploys from main
     When "pubsec ci-values" runs with a token that sees both projects
     Then it succeeds
-    And PUBSEC_VALUES was sent with "app-key" and "dns-token" alone
+    And it prints "ok       app-key"
+    And it prints "ok       dns-token"
+    And it prints "Done: 2 values sent."
+    And "gh" was run once, setting the secret PUBSEC_VALUES in the environment "terraform" of "o/thing"
 
   Scenario: With PUBSEC_VALUES, as in CI, the second project is not read
     Given ci_values names "app-key" and "dns-token", for an environment limited to main
