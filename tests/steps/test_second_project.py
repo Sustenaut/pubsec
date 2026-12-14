@@ -96,7 +96,9 @@ def fake(tmp_path, env):
     sdk = root / "sdk" / "bitwarden_sdk"
     sdk.mkdir(parents=True)
     (sdk / "__init__.py").write_text(SDK)
-    env.update({"PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}", "PYTHONPATH": str(root / "sdk"),
+    # pubtest's child hook stays on PYTHONPATH, so pubsec reports the recorded calls it used.
+    env.update({"PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}",
+                "PYTHONPATH": os.pathsep.join(p for p in (str(root / "sdk"), os.environ.get("PYTHONPATH")) if p),
                 "STATE": str(root / "state.json"), "FAKE_LOG": str(root / "log"), "SHOW_ENV": str(root / "seen.json"), "PUBSEC_VALUES": None})
     return root
 
