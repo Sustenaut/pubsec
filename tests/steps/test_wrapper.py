@@ -73,7 +73,11 @@ def aliases_file(repo, path, alias, secret):
     bitwarden_block(repo, lambda b: {**b, "aliases": [path]})
 
 
-def _holds(fake, project, pairs):
+def _holds(fake, env, project, pairs):
+    # What the suite itself was run with (pubtest record exports the repository's own
+    # secrets) is not what this Bitwarden holds: the command sees only what pubsec gives it.
+    for key, _ in pairs:
+        env[key.upper().replace("-", "_")] = None
     (fake / "projects.json").write_text(json.dumps([{"id": f"id-{project}", "name": project}]))
     (fake / "project_id").write_text(f"id-{project}")
     when = "2026-10-13T11:00:00.123Z"
@@ -82,14 +86,14 @@ def _holds(fake, project, pairs):
 
 
 @given(parsers.parse('Bitwarden holds "{k1}" as "{v1}" and "{k2}" as "{v2}" in the project "{project}"'))
-def holds(fake, k1, v1, k2, v2, project):
-    _holds(fake, project, [(k1, v1), (k2, v2)])
+def holds(fake, env, k1, v1, k2, v2, project):
+    _holds(fake, env, project, [(k1, v1), (k2, v2)])
 
 
 @given(parsers.parse('Bitwarden holds "{k1}" as "{v1}" and "{k2}" as "{v2}" and "{k3}" as "{v3}" '
                      'in the project "{project}"'))
-def holds_three(fake, k1, v1, k2, v2, k3, v3, project):
-    _holds(fake, project, [(k1, v1), (k2, v2), (k3, v3)])
+def holds_three(fake, env, k1, v1, k2, v2, k3, v3, project):
+    _holds(fake, env, project, [(k1, v1), (k2, v2), (k3, v3)])
 
 
 def _wrapper(pubtest_ctx, fake, env, runner, *command):

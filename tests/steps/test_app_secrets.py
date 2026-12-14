@@ -28,7 +28,7 @@ def _argvs(pubtest_ctx) -> list[str]:
     """Each program run the scenario's code made, as one line: recording, what it ran;
     replaying, the recorded runs it used."""
     from pubtest.steps.integrations import tape  # noqa: PLC0415
-    return [" ".join(entry.get("request", {}).get("argv") or []) for entry in tape(pubtest_ctx).made()
+    return [" ".join(entry.get("argv") or []) for entry in tape(pubtest_ctx).made()
             if entry.get("kind") == "program"]
 
 

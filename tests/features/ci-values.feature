@@ -39,6 +39,9 @@ Feature: pubsec ci-values sends a workflow's values to its GitHub environment
       """
       {"files": {"README.md": "thing\n"}, "environments": {"terraform": {"branches": ["main"], "secrets": ["PUBSEC_VALUES"]}}}
       """
+    # Before any date a replay stands in for GitHub's (from 2000-01-01), as before the real one.
+    And Bitwarden changed "HCLOUD_TOKEN" at "1999-12-31T00:00:00Z"
+    And Bitwarden changed "linear-api-key" at "1999-12-31T00:00:00Z"
     When I run "pubsec ci-values --check"
     Then it succeeds
     And it prints "sent after each value's last change"

@@ -200,7 +200,7 @@ Feature: pubsec org-secrets sets an organization's secrets and variables for the
     Then the exit code is 1
     And it prints "<says>"
     And it prints "Nothing was written."
-    And "gh" was called 0 times
+    And gh was run 0 times
 
     Examples:
       | name                  | what        | says                                                 |
@@ -268,7 +268,7 @@ Feature: pubsec org-secrets sets an organization's secrets and variables for the
     When I run "pubsec org-secrets"
     Then the exit code is 1
     And it prints "<says>"
-    And "gh" was called 0 times
+    And gh was run 0 times
 
     Examples:
       | block                                                                                                                                  | says                                          |

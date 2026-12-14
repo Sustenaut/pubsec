@@ -114,7 +114,7 @@ def runs(pubtest_ctx) -> list[list[str]]:
     """Each program run the scenario's code made: recording, what it ran; replaying, the
     recorded runs it used."""
     from pubtest.steps.integrations import tape  # noqa: PLC0415
-    return [list(e.get("request", {}).get("argv") or []) for e in tape(pubtest_ctx).made() if e.get("kind") == "program"]
+    return [list(e.get("argv") or []) for e in tape(pubtest_ctx).made() if e.get("kind") == "program"]
 
 
 @then(parsers.parse('"gh" was run once, setting the secret PUBSEC_VALUES in the environment "{environment}" of "{slug}"'))

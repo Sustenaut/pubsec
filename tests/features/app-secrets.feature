@@ -20,7 +20,7 @@ Feature: pubsec app-secrets sends what this repository names to it
       """
       {"variables": {"THE_APP_ID": "5551234", "THE_APP_INSTALLATION_ID": "7770001"}, "secrets": ["THE_APP_KEY"]}
       """
-    And "gh" was called 3 times
+    And gh was run 3 times
     And no value is printed or on a command line
 
   Scenario: --check sends nothing
@@ -30,7 +30,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     Then it succeeds
     And it prints "ok       the-app-key ("
     And it prints "--check: nothing was written."
-    And "gh" was called 0 times
+    And gh was run 0 times
     And no value is printed or on a command line
 
   Scenario Outline: Anything wrong with one stops all three, and says which
@@ -40,7 +40,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     When I run "pubsec app-secrets"
     Then the exit code is 1
     And it prints "<says>"
-    And "gh" was called 0 times
+    And gh was run 0 times
 
     Examples:
       | name                    | what       | says                                    |
@@ -64,7 +64,7 @@ Feature: pubsec app-secrets sends what this repository names to it
       """
       {"variables": {"THE_APP_ID": "5551234", "THE_APP_INSTALLATION_ID": "7770001", "THE_APP_CLIENT_ID": "Iv23liR3RvIw58sFy12M"}, "secrets": ["THE_APP_KEY"]}
       """
-    And "gh" was called 4 times
+    And gh was run 4 times
     And no value is printed or on a command line
 
   Scenario Outline: A client id that is not one stops all four
@@ -74,7 +74,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     When I run "pubsec app-secrets"
     Then the exit code is 1
     And it prints "<says>"
-    And "gh" was called 0 times
+    And gh was run 0 times
 
     Examples:
       | what      | says                                        |
@@ -115,7 +115,7 @@ Feature: pubsec app-secrets sends what this repository names to it
       """
       {"variables": {"THE_APP_ID": "5551234", "THE_APP_INSTALLATION_ID": "7770001", "OTHER_APP_ID": "5551235", "OTHER_APP_INSTALLATION_ID": "7770002", "PLAIN_USER": "U12345USER"}, "secrets": ["THE_APP_KEY", "OTHER_APP_KEY", "PLAIN_TOKEN"]}
       """
-    And "gh" was called 8 times
+    And gh was run 8 times
     And no value is printed or on a command line
 
   Scenario: A value can go in an environment, and the same name can be in two
@@ -151,7 +151,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     Then it succeeds
     And it prints "ok       plain-token ("
     And it prints "All 1 look right."
-    And "gh" was called 0 times
+    And gh was run 0 times
 
   Scenario Outline: One other value being wrong stops everything
     Given a clone of "o/thing" that names two apps and two other values
@@ -160,7 +160,7 @@ Feature: pubsec app-secrets sends what this repository names to it
     When I run "pubsec app-secrets"
     Then the exit code is 1
     And it prints "<says>"
-    And "gh" was called 0 times
+    And gh was run 0 times
 
     Examples:
       | name        | what    | says                         |

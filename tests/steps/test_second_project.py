@@ -325,7 +325,7 @@ def clone(ctx, request, repo, slug, environment):
 @then(parsers.parse('"gh" was run once, setting the secret PUBSEC_VALUES in the environment "{environment}" of "{slug}"'))
 def was_set(pubtest_ctx, environment, slug):
     from pubtest.steps.integrations import tape  # noqa: PLC0415
-    runs = [list(e.get("request", {}).get("argv") or []) for e in tape(pubtest_ctx).made() if e.get("kind") == "program"]
+    runs = [list(e.get("argv") or []) for e in tape(pubtest_ctx).made() if e.get("kind") == "program"]
     sets = [argv[1:] for argv in runs if argv[1:3] == ["secret", "set"]]
     assert sets == [["secret", "set", "PUBSEC_VALUES", "-R", slug, "--env", environment]], sets
 

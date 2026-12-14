@@ -298,3 +298,14 @@ def pytest_bdd_before_step(request, feature, scenario, step, step_func):
                           capture_output=True, text=True, check=False)
     if done.returncode == 0 and (real := names.to_real(done.stdout.strip(), found)) != done.stdout.strip():
         subprocess.run(["git", "remote", "set-url", "origin", real], cwd=ctx.directory, check=True)
+
+
+@then(parsers.parse("gh was run {count:d} times"))
+def gh_runs(pubtest_ctx, count):
+    """The gh runs of the scenario's code, its programs' included (pubtest.made): recording,
+    what they recorded; replaying, the recorded runs they used. integrations' own read-backs
+    (test-assert) are left out."""
+    from pubtest.steps.integrations import tape  # noqa: PLC0415
+    runs = [" ".join(c.get("argv") or []) for c in tape(pubtest_ctx).made()
+            if c.get("kind") == "program" and (c.get("argv") or [""])[0].rsplit("/", 1)[-1] == "gh"]
+    assert len(runs) == count, f"gh was run {len(runs)} times: {runs}"
