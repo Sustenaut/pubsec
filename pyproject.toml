@@ -15,7 +15,7 @@ authors = [{ name = "David Schryer", email = "schryer@gmail.com" }]
 # (github.py). Bitwarden's SDK is installed per run, by hash, from
 # bitwarden-sdk.lock, by the commands that write (bitwarden.py), and bws and
 # gcloud are programs.
-dependencies = ["pubint>=0.27.0"]
+dependencies = ["pubbase>=0.1.1,<0.2", "pubint>=0.27.0"]
 
 [project.urls]
 Repository = "https://github.com/Sustenaut/pubsec"

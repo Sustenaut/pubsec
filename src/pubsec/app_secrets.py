@@ -40,6 +40,8 @@ import subprocess
 import sys
 from typing import Any
 
+import pubbase
+
 from . import github
 
 BLOCK = "github_app"
@@ -151,8 +153,8 @@ def wrong_value(slot: str | None, value: str) -> str | None:
 
 
 def env_name(name: str) -> str:
-    """The name with-secrets exports a secret under."""
-    return name.upper().replace("-", "_")
+    """The name with-secrets exports a secret under (pubbase's item `env`)."""
+    return pubbase.env_name(name)
 
 
 def send(kind: str, name: str, repo: str, value: str, environment: str | None = None) -> str | None:

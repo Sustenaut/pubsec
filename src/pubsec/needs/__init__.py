@@ -15,6 +15,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any
 
+import pubbase
+
 FULFIL_BUDGET = 60.0  # seconds, for a type that declares none
 SUMMARY = 120  # the longest summary, in characters, as the walk keeps it
 
@@ -87,8 +89,8 @@ class Base:
 
 
 def env_name(name: str) -> str:
-    """The name ./with-secrets exports a secret under."""
-    return name.upper().replace("-", "_")
+    """The name ./with-secrets exports a secret under (pubbase's item `env`)."""
+    return pubbase.env_name(name)
 
 
 def schema(properties: dict[str, Any], required: tuple[str, ...] = ()) -> dict[str, Any]:
