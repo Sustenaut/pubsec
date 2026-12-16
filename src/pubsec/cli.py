@@ -20,11 +20,12 @@ their `sustenaut.needs` entry points.
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import sys
 import tempfile
 from pathlib import Path
+
+import pubbase
 
 from . import __version__
 
@@ -32,16 +33,14 @@ CONFIG = "pubrules.json"
 
 
 def read_config(root: Path) -> dict:
-    path = root / CONFIG
-    if not path.is_file():
-        sys.exit(f"pubsec: no {CONFIG} here")
     try:
-        config = json.loads(path.read_text(encoding="utf-8"))
-    except ValueError:
-        sys.exit(f"pubsec: {CONFIG} is not JSON")
-    if not isinstance(config, dict):
+        return pubbase.json_object(root / CONFIG)
+    except pubbase.Missing:
+        sys.exit(f"pubsec: no {CONFIG} here")
+    except pubbase.NotObject:
         sys.exit(f"pubsec: {CONFIG} is not a JSON object")
-    return config
+    except pubbase.NotJson:
+        sys.exit(f"pubsec: {CONFIG} is not JSON")
 
 
 def confined(path: Path, what: str) -> Path:
