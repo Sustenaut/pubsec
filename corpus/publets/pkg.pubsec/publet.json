@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.8.0 is released as v0.8.0 from commit c21e58402a8883a2391c7df46fd3e6fb42f5487b.",
+      "content": "pubsec 0.9.0 is released as v0.9.0 from commit e3396218814d32a7528f949b7c3fbd780f896237.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.8.0",
+            "0.9.0",
             "pubsec --version",
-            "pubsec 0.8.0",
-            "v0.8.0",
-            "c21e58402a8883a2391c7df46fd3e6fb42f5487b"
+            "pubsec 0.9.0",
+            "v0.9.0",
+            "e3396218814d32a7528f949b7c3fbd780f896237"
           ]
         ]
       },
-      "scope": "the published release v0.8.0 of pubsec",
+      "scope": "the published release v0.9.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "c21e58402a8883a2391c7df46fd3e6fb42f5487b"
+          "revision": "e3396218814d32a7528f949b7c3fbd780f896237"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.8.0 was released on 2026-12-10 from commit c21e58402a8883a2391c7df46fd3e6fb42f5487b with these changes.",
+      "content": "pubsec 0.9.0 was released on 2026-12-16 from commit e3396218814d32a7528f949b7c3fbd780f896237 with these changes.",
       "data": {
         "columns": [
           {
@@ -58,23 +58,23 @@
         "rows": [
           [
             "changed",
-            "app-secrets, ci-values and org-secrets make every GitHub call through integrations' gh client (pubint, now pubsec's one runtime dependency), so each call is recorded, replayed and tried again as integrations' github.repo-ops says. github-app create still calls GitHub's API itself"
+            "pubsec reads `pubrules.json` through pubbase 0.1.1's `files` item and names secrets' environment variables through its `env` item (new dependency `pubbase>=0.1.1,<0.2`). Messages are unchanged; a `pubrules.json` holding `NaN` or an infinity is now refused as not JSON, where before it was read."
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.8.0 of pubsec",
+      "scope": "the published release v0.9.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "c21e58402a8883a2391c7df46fd3e6fb42f5487b"
+          "revision": "e3396218814d32a7528f949b7c3fbd780f896237"
         }
       ]
     }
   },
-  "created": "2026-12-10T00:00:00Z",
+  "created": "2026-12-16T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",

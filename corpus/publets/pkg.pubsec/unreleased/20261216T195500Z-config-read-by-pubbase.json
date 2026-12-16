@@ -1,4 +1,0 @@
-{
-  "category": "changed",
-  "change": "pubsec reads `pubrules.json` through pubbase 0.1.1's `files` item and names secrets' environment variables through its `env` item (new dependency `pubbase>=0.1.1,<0.2`). Messages are unchanged; a `pubrules.json` holding `NaN` or an infinity is now refused as not JSON, where before it was read."
-}
