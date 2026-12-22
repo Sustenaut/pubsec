@@ -1,4 +1,0 @@
-{
-  "category": "fixed",
-  "change": "pubsec takes pubbase 0.2 as well as 0.1 (`pubbase>=0.1.1,<0.3`), so it installs beside pubrules 0.66 and later and pubdeploy 0.20, which need pubbase 0.2."
-}
