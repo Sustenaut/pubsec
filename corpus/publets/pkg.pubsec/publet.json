@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.9.0 is released as v0.9.0 from commit e3396218814d32a7528f949b7c3fbd780f896237.",
+      "content": "pubsec 0.9.1 is released as v0.9.1 from commit a5c96d3bd14f727c6a2f65404be291c83f59a3ee.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.9.0",
+            "0.9.1",
             "pubsec --version",
-            "pubsec 0.9.0",
-            "v0.9.0",
-            "e3396218814d32a7528f949b7c3fbd780f896237"
+            "pubsec 0.9.1",
+            "v0.9.1",
+            "a5c96d3bd14f727c6a2f65404be291c83f59a3ee"
           ]
         ]
       },
-      "scope": "the published release v0.9.0 of pubsec",
+      "scope": "the published release v0.9.1 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "e3396218814d32a7528f949b7c3fbd780f896237"
+          "revision": "a5c96d3bd14f727c6a2f65404be291c83f59a3ee"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.9.0 was released on 2026-12-16 from commit e3396218814d32a7528f949b7c3fbd780f896237 with these changes.",
+      "content": "pubsec 0.9.1 was released on 2026-12-22 from commit a5c96d3bd14f727c6a2f65404be291c83f59a3ee with these changes.",
       "data": {
         "columns": [
           {
@@ -57,24 +57,24 @@
         ],
         "rows": [
           [
-            "changed",
-            "pubsec reads `pubrules.json` through pubbase 0.1.1's `files` item and names secrets' environment variables through its `env` item (new dependency `pubbase>=0.1.1,<0.2`). Messages are unchanged; a `pubrules.json` holding `NaN` or an infinity is now refused as not JSON, where before it was read."
+            "fixed",
+            "pubsec takes pubbase 0.2 as well as 0.1 (`pubbase>=0.1.1,<0.3`), so it installs beside pubrules 0.66 and later and pubdeploy 0.20, which need pubbase 0.2."
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.9.0 of pubsec",
+      "scope": "the published release v0.9.1 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "e3396218814d32a7528f949b7c3fbd780f896237"
+          "revision": "a5c96d3bd14f727c6a2f65404be291c83f59a3ee"
         }
       ]
     }
   },
-  "created": "2026-12-16T00:00:00Z",
+  "created": "2026-12-22T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
