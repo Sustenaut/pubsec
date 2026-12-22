@@ -544,12 +544,12 @@ pluggy==1.7.0 \
     --hash=sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8
 pubbase==0.2.0 \
     --hash=sha256:ff24d9961541a0111962d8d68215988c3b8658c3363a622982f5fd3f1de46593
-pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.1/pubdeploy-0.20.1-py3-none-any.whl \
-    --hash=sha256:1c3b1d5f360ed7edf68dc9d3b7789c1ab75d27354da3fbcc402b29c6c48222a5
+pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.2/pubdeploy-0.20.2-py3-none-any.whl \
+    --hash=sha256:fb01c6b519a15fd5d6b4c3c2847487fcb4fcc8dfc366c07fe0cf13c329a8eb85
 pubint==0.27.5 \
     --hash=sha256:35aa4b078c52cdf5fe118eadd103d79891f5712823f299c60a906bc46036ba8f
-pubrules==0.66.2 \
-    --hash=sha256:221a6ac02b1aa42c1e27e4502d4dd0922b7cf5597ea5f3133d8e7c03ef01c311
+pubrules==0.67.0 \
+    --hash=sha256:418a516129832b6869b958b5bbc8331d41e53ae102b0084d64103d16ce384d9f
 pubtestrules==0.8.7 \
     --hash=sha256:6b4b57399331bfcaae394bcdbb0ec1d1714d6d650b3daa5d13529b881317baea
 pycparser==3.12 \
