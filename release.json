@@ -16,5 +16,11 @@
     "check": "pubsec --version"
   },
   "install": "pubrules sync writes ./pubsec, which runs https://github.com/Sustenaut/pubsec/releases/download/{tag}/pubsec-{version}-py3-none-any.whl by its sha256",
-  "key": "pub:sha2-256:jp27m74c6ssdjldiyufnmgnmgfjz7ob3yomtfjvbclt764sr6lsa"
+  "key": "pub:sha2-256:jp27m74c6ssdjldiyufnmgnmgfjz7ob3yomtfjvbclt764sr6lsa",
+  "keys": {
+    "schryer": [
+      "pub:sha2-256:jp27m74c6ssdjldiyufnmgnmgfjz7ob3yomtfjvbclt764sr6lsa",
+      "pub:sha2-384:pmvsjropuarbvaicle2dd35wusii6dfmgrnmky7cbgqamt7kwlnb5gwqkcjwkhi5eoruvxmpypwe4"
+    ]
+  }
 }
