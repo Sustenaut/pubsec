@@ -548,16 +548,16 @@ pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.2/pub
     --hash=sha256:fb01c6b519a15fd5d6b4c3c2847487fcb4fcc8dfc366c07fe0cf13c329a8eb85
 pubint==0.27.5 \
     --hash=sha256:35aa4b078c52cdf5fe118eadd103d79891f5712823f299c60a906bc46036ba8f
-pubrules==0.67.0 \
-    --hash=sha256:418a516129832b6869b958b5bbc8331d41e53ae102b0084d64103d16ce384d9f
+pubrules==0.69.0 \
+    --hash=sha256:3636b29c96d66798b86170dfda8eb740ddd4238ce17b893f0cfcf69807f58fda
 pubtestrules==0.8.7 \
     --hash=sha256:6b4b57399331bfcaae394bcdbb0ec1d1714d6d650b3daa5d13529b881317baea
 pycparser==3.12 \
     --hash=sha256:a076f3f489b39b43ed13563a1dafe42447445bec2e294154ec5c57fcdda4c85e \
     --hash=sha256:f03387877eab82ce01bbdfd0ba7252ee55a90b1c708d5129e2ce915475cf1db6
-Pygments==2.21.0 \
-    --hash=sha256:2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec34377137d9 \
-    --hash=sha256:610ca751c9bc2492b38eb9a38a7fbc93edbbb2d7182edaf34e66ae493dee5c8c
+Pygments==2.21.1 \
+    --hash=sha256:25abec17e464ad42ce80606a0f2f9d9097c59868e168ec41f28620c1d74f15e6 \
+    --hash=sha256:53c6f74de0141a082ac434e208b3f467b4698804b75b40e5e1570f331b04243d
 PyNaCl==1.6.2 \
     --hash=sha256:018494d6d696ae03c7e656e5e74cdfd8ea1326962cc401bcf018f1ed8436811c \
     --hash=sha256:04316d1fc625d860b6c162fff704eb8426b1a8bcd3abacea11142cbd99a6b574 \
