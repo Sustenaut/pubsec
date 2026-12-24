@@ -548,8 +548,8 @@ pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.2/pub
     --hash=sha256:fb01c6b519a15fd5d6b4c3c2847487fcb4fcc8dfc366c07fe0cf13c329a8eb85
 pubint==0.27.5 \
     --hash=sha256:35aa4b078c52cdf5fe118eadd103d79891f5712823f299c60a906bc46036ba8f
-pubrules==0.69.0 \
-    --hash=sha256:3636b29c96d66798b86170dfda8eb740ddd4238ce17b893f0cfcf69807f58fda
+pubrules==0.71.0 \
+    --hash=sha256:dfe40aa63430cda667d1d53c8bb563eb46eeb17680591669c08585a0133ef04f
 pubtestrules==0.8.7 \
     --hash=sha256:6b4b57399331bfcaae394bcdbb0ec1d1714d6d650b3daa5d13529b881317baea
 pycparser==3.12 \
