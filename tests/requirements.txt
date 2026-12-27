@@ -1,7 +1,7 @@
 # The functional suite's direct dependencies. Exact pins only; the resolved
 # set with hashes lives in requirements.lock. Regenerate it with `pubrules lock`.
 # The steps and plugin the suite runs with; the nightly moves the pin.
-pubtestrules==0.8.7
+pubtestrules==0.8.13
 pubint[github-app,testing]==0.27.5
 -r requirements-pubrules.txt
 # `make functional` measures the suite, the `pubsec` processes it starts included.
@@ -9,4 +9,4 @@ coverage==7.16.2
 # The deploy scenarios' fakes read the manifests a fulfil applies.
 PyYAML==6.0.3
 # pubdeploy, whose walk the deploy scenarios run pubsec's types through.
-pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.3/pubdeploy-0.20.3-py3-none-any.whl#sha256=fbd616b4c442552d00ad60680e9a8766ba4c5eff0a5ae05de541f714955c5a5a
+pubdeploy @ https://github.com/Sustenaut/pubdeploy/releases/download/v0.20.4/pubdeploy-0.20.4-py3-none-any.whl#sha256=cd4c817c55a1f5a2a14c019605d9f6ba753844324d81358e0cdd1585b7158577
