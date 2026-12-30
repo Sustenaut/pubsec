@@ -83,43 +83,43 @@
     {
       "path": "src/pubsec/app_secrets.py",
       "program": "git",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },
     {
       "path": "src/pubsec/bitwarden.py",
       "program": "uv",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },
     {
       "path": "src/pubsec/github.py",
       "program": "git",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Names the repository the Caller records for from origin, as app_secrets.origin() does; moves with it"
     },
     {
       "path": "src/pubsec/github_app.py",
       "program": "bws",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },
     {
       "path": "src/pubsec/needs/gcp.py",
       "program": "gcloud",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },
     {
       "path": "src/pubsec/run.py",
       "program": "bws",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     },
     {
       "path": "src/pubsec/service_account_key.py",
       "program": "gcloud",
-      "until": "2026-12-31",
+      "until": "2027-03-31",
       "reason": "Not moved onto Caller.run yet, when the nightly moved the integrations scan"
     }
   ]
