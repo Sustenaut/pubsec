@@ -1,0 +1,4 @@
+{
+  "category": "changed",
+  "change": "pubsec takes pubbase 0.3 too (`pubbase>=0.1.1,<0.4`), so a project can install it beside pubdep 0.4.1, which needs pubbase 0.3. Nothing pubsec uses of pubbase changed in 0.3; its own tests stay on 0.2.0 until pubdeploy, which they install, takes 0.3"
+}
