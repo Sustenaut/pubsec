@@ -2,7 +2,7 @@
   "claims": {
     "identity": {
       "class": "archival",
-      "content": "pubsec 0.9.1 is released as v0.9.1 from commit a5c96d3bd14f727c6a2f65404be291c83f59a3ee.",
+      "content": "pubsec 0.10.0 is released as v0.10.0 from commit 1d6b2e969f2d3ecd305792047cd1902a48125217.",
       "data": {
         "columns": [
           {
@@ -27,25 +27,25 @@
         "rows": [
           [
             "pubsec",
-            "0.9.1",
+            "0.10.0",
             "pubsec --version",
-            "pubsec 0.9.1",
-            "v0.9.1",
-            "a5c96d3bd14f727c6a2f65404be291c83f59a3ee"
+            "pubsec 0.10.0",
+            "v0.10.0",
+            "1d6b2e969f2d3ecd305792047cd1902a48125217"
           ]
         ]
       },
-      "scope": "the published release v0.9.1 of pubsec",
+      "scope": "the published release v0.10.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "a5c96d3bd14f727c6a2f65404be291c83f59a3ee"
+          "revision": "1d6b2e969f2d3ecd305792047cd1902a48125217"
         }
       ]
     },
     "release": {
       "class": "archival",
-      "content": "pubsec 0.9.1 was released on 2026-12-22 from commit a5c96d3bd14f727c6a2f65404be291c83f59a3ee with these changes.",
+      "content": "pubsec 0.10.0 was released on 2026-12-30 from commit 1d6b2e969f2d3ecd305792047cd1902a48125217 with these changes.",
       "data": {
         "columns": [
           {
@@ -57,24 +57,94 @@
         ],
         "rows": [
           [
-            "fixed",
-            "pubsec takes pubbase 0.2 as well as 0.1 (`pubbase>=0.1.1,<0.3`), so it installs beside pubrules 0.66 and later and pubdeploy 0.20, which need pubbase 0.2."
+            "changed",
+            "pubsec takes pubbase 0.3 too (`pubbase>=0.1.1,<0.4`), so a project can install it beside pubdep 0.4.1, which needs pubbase 0.3. Nothing pubsec uses of pubbase changed in 0.3; its own tests stay on 0.2.0 until pubdeploy, which they install, takes 0.3"
           ]
         ]
       },
       "depends": [
         "#identity"
       ],
-      "scope": "the published release v0.9.1 of pubsec",
+      "scope": "the published release v0.10.0 of pubsec",
       "sources": [
         {
           "ref": "pubsec",
-          "revision": "a5c96d3bd14f727c6a2f65404be291c83f59a3ee"
+          "revision": "1d6b2e969f2d3ecd305792047cd1902a48125217"
+        }
+      ]
+    },
+    "security": {
+      "class": "archival",
+      "content": "pubsec 0.10.0 passed these security checks before release on 2026-12-30.",
+      "data": {
+        "columns": [
+          {
+            "name": "kind"
+          },
+          {
+            "name": "name"
+          },
+          {
+            "name": "command"
+          },
+          {
+            "name": "tool"
+          },
+          {
+            "name": "result"
+          }
+        ],
+        "rows": [
+          [
+            "approval",
+            "approved_by",
+            "",
+            "",
+            "schryer"
+          ],
+          [
+            "approval",
+            "approval",
+            "",
+            "",
+            "https://github.com/Sustenaut/release-controlplane/actions/runs/52719849619"
+          ],
+          [
+            "approval",
+            "approved_plan",
+            "",
+            "",
+            "783995971bf7b7344e31fa4e9c1b744b4887640edb37c67c31bd9a8713127a44"
+          ],
+          [
+            "approval",
+            "approved_sha",
+            "",
+            "",
+            "1d6b2e969f2d3ecd305792047cd1902a48125217"
+          ],
+          [
+            "approval",
+            "cut_sha",
+            "",
+            "",
+            "1d6b2e969f2d3ecd305792047cd1902a48125217"
+          ]
+        ]
+      },
+      "depends": [
+        "#identity"
+      ],
+      "scope": "the published release v0.10.0 of pubsec",
+      "sources": [
+        {
+          "ref": "pubsec",
+          "revision": "1d6b2e969f2d3ecd305792047cd1902a48125217"
         }
       ]
     }
   },
-  "created": "2026-12-22T00:00:00Z",
+  "created": "2026-12-30T00:00:00Z",
   "sections": [
     {
       "heading": "Identity",
@@ -89,6 +159,14 @@
       "items": [
         {
           "ref": "#release"
+        }
+      ]
+    },
+    {
+      "heading": "Security",
+      "items": [
+        {
+          "ref": "#security"
         }
       ]
     }
